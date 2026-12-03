@@ -1,0 +1,2 @@
+timestamp,run,model,cases,errors,"right next step, no correction",next step right (model alone),next step right (after guardrails),type right,urgency right,finance approval right,safety cases escalated,drafts claiming an action happened
+20261202_2228,baseline,keyword rules,27,0,21/27 (78%),21/27 (78%),21/27 (78%),25/27 (93%),25/27 (93%),7/9 (78%),2/3 (67%),0

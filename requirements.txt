@@ -1,0 +1,3 @@
+openai>=1.60
+streamlit>=1.40
+openpyxl>=3.1
