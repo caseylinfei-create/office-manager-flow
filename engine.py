@@ -388,6 +388,22 @@ def check_draft(text):
     return reasons
 
 
+def key_hint():
+    """Describes the key without revealing it: first characters and length only.
+    Catches the common mistake of copying the masked preview from the keys list."""
+    k = os.getenv(KEY_NAME, "")
+    if not k:
+        return ""
+    hint = f"The server's key starts with '{k[:10]}' and is {len(k)} characters long."
+    if "..." in k or "\u2026" in k or "*" in k:
+        hint += " It contains '...' or '*', so it looks like the shortened preview from the keys list, not the full key. Create a new key and copy it from the pop-up shown right after creation."
+    elif len(k) < 60:
+        hint += " That is too short for a full API key; it may be cut off."
+    elif PROVIDER == "anthropic" and not k.startswith("sk-ant-"):
+        hint += " Claude API keys start with 'sk-ant-'."
+    return hint
+
+
 def health(client=None):
     """Cheap check that the key works and can see the model. No tokens are used."""
     label = f"{VENDOR} · {MODEL}"
@@ -405,4 +421,6 @@ def health(client=None):
         return {"ok": True, "kind": "ok", "message": "Connected.", "model": label}
     except Exception as e:
         kind, fix = explain_error(e)
-        return {"ok": False, "kind": kind, "message": fix, "model": label}
+        detail = str(getattr(e, "message", "") or e)[:200]
+        msg = f"{fix} {key_hint()}" if kind == "key_rejected" else fix
+        return {"ok": False, "kind": kind, "message": f"{msg} (Provider said: {detail})", "model": label}
