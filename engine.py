@@ -29,6 +29,10 @@ def _load_secrets_file():
 
 
 _load_secrets_file()
+# Pasted keys often carry stray spaces, line breaks or quotes; OpenAI rejects them as invalid.
+for _k in ("OPENAI_API_KEY", "OPENAI_MODEL"):
+    if os.getenv(_k):
+        os.environ[_k] = os.environ[_k].strip().strip('"').strip("'").strip()
 MODEL = os.getenv("OPENAI_MODEL", "gpt-6.2-astra")
 
 NEXT_STEPS = ["ask_employee", "answer_question", "route_for_approval", "route_to_it",
