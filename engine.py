@@ -36,6 +36,10 @@ _load_secrets_file()
 for _k in KEYS:
     if os.getenv(_k):
         os.environ[_k] = os.environ[_k].strip().strip('"').strip("'").strip()
+# Notes apps and phones auto-capitalize the first letter ("Sk-..."); keys are case-sensitive.
+for _k in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
+    if os.getenv(_k, "").startswith("Sk-"):
+        os.environ[_k] = "s" + os.environ[_k][1:]
 
 # Provider: Claude if only an Anthropic key is set (or AI_PROVIDER=anthropic), otherwise OpenAI.
 PROVIDER = (os.getenv("AI_PROVIDER") or
