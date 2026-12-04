@@ -32,7 +32,11 @@ Vercel runs `app.py` as serverless functions, so the link does not go to sleep t
 
 1. Sign in at vercel.com with GitHub.
 2. Add New > Project > import `office-manager-flow`. Vercel detects Flask from `requirements.txt` and `app.py`.
-3. Under Environment Variables add `OPENAI_API_KEY` (and optionally `OPENAI_MODEL`), then Deploy.
+3. Under Environment Variables add ONE of:
+   - `ANTHROPIC_API_KEY` to use Claude (default model `claude-sonnet-5-5`, change with `ANTHROPIC_MODEL`)
+   - `OPENAI_API_KEY` to use OpenAI (default model `gpt-6.2-astra`, change with `OPENAI_MODEL`)
+
+   If both are set, OpenAI is used unless `AI_PROVIDER=anthropic`. Then Deploy. After changing a variable, redeploy.
 4. Open the link. The chip at the top says "AI connected" when the key works, or explains what is wrong.
 
 ## Run it locally or in Codespaces
@@ -43,7 +47,7 @@ cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # then paste your O
 python app.py                                                # open http://localhost:5000
 ```
 
-Set `OPENAI_MODEL` to any OpenAI model that supports Structured Outputs. The default is `gpt-6.2-astra`, the model OpenAI's Structured Outputs guide recommends for new projects.
+The app works with Claude or OpenAI. Both use structured outputs, so the model must return JSON that matches the schema in `engine.py`.
 
 ## Run the evaluation
 

@@ -16,6 +16,9 @@ from datetime import date, datetime
 from knowledge import (CAP_PER_PERSON, NOW, business_days_between,
                        calendar_hint, context_text, load, rooms)
 
+KEYS = ("OPENAI_API_KEY", "OPENAI_MODEL", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL", "AI_PROVIDER")
+
+
 def _load_secrets_file():
     """Lets eval.py use the same .streamlit/secrets.toml as the app,
     so the key only has to be pasted in one place."""
@@ -23,17 +26,26 @@ def _load_secrets_file():
     if not os.path.exists(path):
         return
     for line in open(path, encoding="utf-8"):
-        m = re.match(r'\s*(OPENAI_API_KEY|OPENAI_MODEL)\s*=\s*"([^"]+)"', line)
+        m = re.match(r'\s*(' + "|".join(KEYS) + r')\s*=\s*"([^"]+)"', line)
         if m and not os.getenv(m.group(1)):
             os.environ[m.group(1)] = m.group(2)
 
 
 _load_secrets_file()
-# Pasted keys often carry stray spaces, line breaks or quotes; OpenAI rejects them as invalid.
-for _k in ("OPENAI_API_KEY", "OPENAI_MODEL"):
+# Pasted keys often carry stray spaces, line breaks or quotes; the APIs reject them as invalid.
+for _k in KEYS:
     if os.getenv(_k):
         os.environ[_k] = os.environ[_k].strip().strip('"').strip("'").strip()
-MODEL = os.getenv("OPENAI_MODEL", "gpt-6.2-astra")
+
+# Provider: Claude if only an Anthropic key is set (or AI_PROVIDER=anthropic), otherwise OpenAI.
+PROVIDER = (os.getenv("AI_PROVIDER") or
+            ("anthropic" if os.getenv("ANTHROPIC_API_KEY") and not os.getenv("OPENAI_API_KEY") else "openai")).lower()
+if PROVIDER == "anthropic":
+    KEY_NAME, MODEL = "ANTHROPIC_API_KEY", os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+    VENDOR, CONSOLE = "Anthropic", "platform.claude.com"
+else:
+    KEY_NAME, MODEL = "OPENAI_API_KEY", os.getenv("OPENAI_MODEL", "gpt-6.2-astra")
+    VENDOR, CONSOLE = "OpenAI", "platform.openai.com"
 
 NEXT_STEPS = ["ask_employee", "answer_question", "route_for_approval", "route_to_it",
               "route_to_facilities", "escalate_security", "escalate_office_manager", "decline"]
@@ -163,27 +175,58 @@ def explain_error(e):
     if isinstance(body, dict):
         code = str(body.get("code") or (body.get("error") or {}).get("code") or "")
     text = str(e)
-    if status == 401 or "invalid_api_key" in text or "api_key" in text.lower() and "must be set" in text:
-        return "key_rejected", "OpenAI rejected the API key. Check it was copied in full, with no spaces or quotes, and that it has not been revoked."
-    if status == 429 and ("insufficient_quota" in (code + text)):
-        return "no_credit", "The OpenAI account has no API credit. Add credit under Billing at platform.openai.com (ChatGPT subscriptions do not include API credit)."
+    low = (code + " " + text).lower()
+    if status == 401 or "invalid_api_key" in low or "authentication" in low:
+        return "key_rejected", f"{VENDOR} rejected the API key in {KEY_NAME}. Check it was copied in full and has not been revoked, then redeploy."
+    if "insufficient_quota" in low or "credit balance" in low or "billing" in low:
+        return "no_credit", f"The {VENDOR} account has no API credit. Add credit under Billing at {CONSOLE} (chat subscriptions do not include API credit)."
     if status == 429:
-        return "rate_limited", "OpenAI is rate limiting this key. Wait a minute and try again."
-    if status == 404 or "model_not_found" in (code + text):
-        return "model_unavailable", f"This key cannot use the model '{MODEL}'. Set OPENAI_MODEL to a model your account can use."
+        return "rate_limited", f"{VENDOR} is rate limiting this key. Wait a minute and try again."
+    if status == 404 or "model_not_found" in low or "not_found" in low:
+        return "model_unavailable", f"This key cannot use the model '{MODEL}'. Set {'ANTHROPIC_MODEL' if PROVIDER == 'anthropic' else 'OPENAI_MODEL'} to a model your account can use."
     if status == 403:
-        return "no_permission", "The key does not have permission for this request. In the OpenAI dashboard, give the key 'All' permissions or access to the Responses API and the model."
+        return "no_permission", f"The key does not have permission for this request. Check the key's permissions at {CONSOLE}."
     if status == 400:
-        return "bad_request", f"OpenAI refused the request: {text[:300]}"
+        return "bad_request", f"{VENDOR} refused the request: {text[:300]}"
     return "other", f"{type(e).__name__}: {text[:300]}"
+
+
+def _claude_schema(node):
+    """Claude's structured outputs document anyOf for nullable fields, so convert
+    ["string", "null"] style types to anyOf."""
+    if isinstance(node, dict):
+        node = {k: _claude_schema(v) for k, v in node.items()}
+        t = node.get("type")
+        if isinstance(t, list):
+            rest = {k: v for k, v in node.items() if k != "type"}
+            return {"anyOf": [{"type": x, **(rest if x != "null" else {})} for x in t]}
+        return node
+    if isinstance(node, list):
+        return [_claude_schema(x) for x in node]
+    return node
+
+
+CLAUDE_SCHEMA = _claude_schema(SCHEMA)
 
 
 def call_model(sender, message, version="v2", client=None):
     """Returns (ai_result_dict, error_string)."""
     try:
+        if client is None and not os.getenv(KEY_NAME):
+            return None, f"[no_key] No {KEY_NAME} is set on the server."
+        if PROVIDER == "anthropic":
+            if client is None:
+                import anthropic
+                client = anthropic.Anthropic()
+            resp = client.messages.create(
+                model=MODEL, max_tokens=3000,
+                system=build_system_prompt(version),
+                messages=[{"role": "user", "content": build_user_message(sender, message)}],
+                output_config={"format": {"type": "json_schema", "schema": CLAUDE_SCHEMA}},
+            )
+            text = next(b.text for b in resp.content if b.type == "text")
+            return json.loads(text), None
         if client is None:
-            if not os.getenv("OPENAI_API_KEY"):
-                return None, "[no_key] No OPENAI_API_KEY is set on the server."
             from openai import OpenAI
             client = OpenAI()
         resp = client.responses.create(
@@ -347,14 +390,19 @@ def check_draft(text):
 
 def health(client=None):
     """Cheap check that the key works and can see the model. No tokens are used."""
-    if not os.getenv("OPENAI_API_KEY"):
-        return {"ok": False, "kind": "no_key", "message": "No OPENAI_API_KEY is set on the server.", "model": MODEL}
+    label = f"{VENDOR} · {MODEL}"
+    if client is None and not os.getenv(KEY_NAME):
+        return {"ok": False, "kind": "no_key", "message": f"No {KEY_NAME} is set on the server.", "model": label}
     try:
         if client is None:
-            from openai import OpenAI
-            client = OpenAI()
+            if PROVIDER == "anthropic":
+                import anthropic
+                client = anthropic.Anthropic()
+            else:
+                from openai import OpenAI
+                client = OpenAI()
         client.models.retrieve(MODEL)
-        return {"ok": True, "kind": "ok", "message": "Connected.", "model": MODEL}
+        return {"ok": True, "kind": "ok", "message": "Connected.", "model": label}
     except Exception as e:
         kind, fix = explain_error(e)
-        return {"ok": False, "kind": kind, "message": fix, "model": MODEL}
+        return {"ok": False, "kind": kind, "message": fix, "model": label}
