@@ -6,147 +6,202 @@
 <title>OfficeFlow AI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <style>
-/* Layout: a dispatch desk. Inbox on the left, the open request in the middle, cited records on the right. */
+/* Layout: a work-chat style app. Dark rail on the left, request list, open conversation, cited records. */
 :root{
-  --bg:#edf0ef; --surface:#fff; --sunk:#e2e7e5; --line:#cdd6d3; --soft:#e1e7e5;
-  --fg:#17211e; --muted:#566661; --faint:#7d8c87;
-  --accent:#1c5a4b; --accent-fg:#fff; --accent-soft:#d4e7e0;
-  --red:#b0261d; --red-soft:#f8dcd9; --amber:#7f5300; --amber-soft:#f8ead0;
-  --green:#1f6a38; --green-soft:#d6ecdc; --blue:#28548f; --blue-soft:#dce6f4;
-  --display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
-  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; --r:6px;
+  --bg:#f3f3f7; --surface:#fff; --sunk:#ebebf2; --line:#dcdce6; --soft:#e9e9f0;
+  --fg:#1d1d27; --muted:#5f6072; --faint:#8a8b9c;
+  --accent:#4b53bc; --accent-fg:#fff; --accent-soft:#e6e7f8; --accent-ink:#373d99;
+  --rail:#2b2d55; --rail-fg:#c9cbef; --rail-on:#fff;
+  --red:#b3261e; --red-soft:#fbe2df; --amber:#8a5700; --amber-soft:#fbeed3;
+  --green:#1f6d3a; --green-soft:#dcf0e2; --blue:#2a5a96; --blue-soft:#e0ebf8;
+  --font:"IBM Plex Sans","Segoe UI",system-ui,-apple-system,sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  --r:8px;
 }
 @media (prefers-color-scheme: dark){:root{
-  --bg:#101715; --surface:#17201d; --sunk:#0c1210; --line:#2a3632; --soft:#212b28;
-  --fg:#e2eae7; --muted:#97a7a1; --faint:#71817b;
-  --accent:#6dc3a7; --accent-fg:#0a1512; --accent-soft:#1b3830;
-  --red:#ff8b80; --red-soft:#3b1916; --amber:#f0c46e; --amber-soft:#382b10;
-  --green:#80d49b; --green-soft:#163020; --blue:#95b9ee; --blue-soft:#192940; color-scheme:dark}}
+  --bg:#17171f; --surface:#1f1f2a; --sunk:#15151c; --line:#33333f; --soft:#292935;
+  --fg:#e8e8f0; --muted:#a3a4b5; --faint:#7c7d8e;
+  --accent:#9ea3ff; --accent-fg:#14142a; --accent-soft:#2c2e55; --accent-ink:#c4c7ff;
+  --rail:#11111a; --rail-fg:#9a9cc6; --rail-on:#fff;
+  --red:#ff8d83; --red-soft:#3d1b19; --amber:#f2c46f; --amber-soft:#3a2c11;
+  --green:#83d69e; --green-soft:#173220; --blue:#9cc0f0; --blue-soft:#1b2a40; color-scheme:dark}}
 *{box-sizing:border-box} [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--body)}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--font)}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.mono{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums}
-.muted{color:var(--muted)} .small{font-size:12.5px}
-header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-left)) 0}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
-.brand{font-family:var(--display);font-weight:700;font-size:20px}
-.brand small{font:400 12.5px var(--body);color:var(--muted);margin-left:8px}
+.mono{font-family:var(--mono);font-size:12px}
+.muted{color:var(--muted)} .small{font-size:12.5px} .hint{font-size:12px;color:var(--faint)}
+.app{display:grid;grid-template-columns:72px minmax(0,1fr);min-height:100vh}
+
+/* rail */
+.rail{background:var(--rail);display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 0;position:sticky;top:0;height:100vh}
+.logo{width:40px;height:40px;border-radius:10px;background:var(--accent);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;margin-bottom:10px;letter-spacing:-.02em}
+.nav{width:64px;border:0;background:none;color:var(--rail-fg);display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0;border-radius:8px;cursor:pointer;font-size:10.5px;position:relative}
+.nav svg{width:22px;height:22px}
+.nav:hover{color:var(--rail-on);background:rgba(255,255,255,.06)}
+.nav[aria-current=true]{color:var(--rail-on)}
+.nav[aria-current=true]::before{content:"";position:absolute;left:-4px;top:10px;bottom:10px;width:3px;border-radius:2px;background:var(--rail-on)}
+@media (max-width:780px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .rail{flex-direction:row;height:auto;position:sticky;top:0;z-index:6;padding:6px 12px;justify-content:flex-start;overflow-x:auto}
+  .logo{margin:0 6px 0 0;width:34px;height:34px}
+  .nav::before{display:none}
+}
+
+/* header */
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px max(16px,env(safe-area-inset-right)) 12px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.head h1{margin:0;font-size:18px;font-weight:700}
+.chip{font-size:11.5px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.chip.ok{background:var(--green-soft);color:var(--green)} .chip.bad{background:var(--red-soft);color:var(--red)}
+.chip.warn{background:var(--amber-soft);color:var(--amber)} .chip.info{background:var(--accent-soft);color:var(--accent-ink);cursor:pointer;border:0}
 .spacer{flex:1}
-.chip{font:600 11.5px var(--display);letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--sunk);color:var(--muted);white-space:nowrap}
-.chip.ok{background:var(--green-soft);color:var(--green)} .chip.bad{background:var(--red-soft);color:var(--red)} .chip.warn{background:var(--amber-soft);color:var(--amber)}
-label.inline{display:flex;align-items:center;gap:6px;font-size:12.5px}
-select,input[type=text],input[type=search],textarea{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:5px 8px}
-.tabs{display:flex;gap:2px;margin-top:8px}
-.tab{border:0;background:none;padding:6px 12px 8px;font:600 14px var(--display);color:var(--muted);border-bottom:2px solid transparent;cursor:pointer}
-.tab[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
-.banner{margin:10px 0 0;padding:8px 12px;border-radius:var(--r);font-size:13px}
-.banner.bad{background:var(--red-soft);color:var(--red)} .banner.warn{background:var(--amber-soft);color:var(--amber)}
-main{padding:16px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
-.desk{display:grid;gap:16px;grid-template-columns:280px minmax(0,1fr) 320px;align-items:start}
-@media (max-width:1180px){.desk{grid-template-columns:260px minmax(0,1fr)}.sources{grid-column:2}}
+label.inline{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+select,input[type=text],input[type=search],textarea{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+.banner{margin:12px 20px 0;padding:9px 12px;border-radius:var(--r);font-size:13px}
+.banner.bad{background:var(--red-soft);color:var(--red)}
+main{padding:16px max(16px,env(safe-area-inset-right)) 40px 20px}
+@media (max-width:780px){main{padding-left:16px}.head{padding-left:16px}.banner{margin:12px 16px 0}}
+
+/* desk */
+.desk{display:grid;gap:16px;grid-template-columns:300px minmax(0,1fr) 290px;align-items:start}
+@media (max-width:1220px){.desk{grid-template-columns:280px minmax(0,1fr)}.sources{grid-column:2}}
 @media (max-width:780px){.desk{grid-template-columns:minmax(0,1fr)}.sources{grid-column:auto}}
-.pane{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);min-width:0}
-.ph{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--soft)}
-.ph h2,.sec h3{margin:0;font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer}
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:10px;min-width:0;overflow:hidden}
+.ph{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--soft)}
+.ph h2,.sec h3{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
 .btn:hover:not(:disabled){border-color:var(--fg)}
 .btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
-.btn.danger{color:var(--red);border-color:var(--red)}
+.btn.primary:hover:not(:disabled){filter:brightness(1.08);border-color:var(--accent)}
+.btn.ghost{border-color:transparent;background:none}
 .btn.sm{padding:3px 9px;font-size:12px}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-ul.list{list-style:none;margin:0;padding:0;max-height:calc(100vh - 230px);overflow-y:auto}
-.qi{display:grid;gap:3px;padding:10px 14px;border-bottom:1px solid var(--soft);cursor:pointer;border-left:3px solid transparent}
+.filters{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid var(--soft);flex-wrap:wrap}
+.fchip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:2px 10px;font-size:12px;cursor:pointer}
+.fchip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+ul.list{list-style:none;margin:0;padding:0;max-height:calc(100vh - 250px);overflow-y:auto}
+@media (max-width:780px){ul.list{max-height:340px}}
+.qi{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;padding:10px 14px;border-bottom:1px solid var(--soft);cursor:pointer;position:relative}
 .qi:hover{background:var(--sunk)} .qi[aria-current=true]{background:var(--accent-soft)}
-.qi[data-sev=urgent]{border-left-color:var(--red)}
-.qi .who{font-weight:600} .qi .msg{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.pill{display:inline-block;font-size:11.5px;font-weight:500;padding:1px 8px;border-radius:999px;background:var(--sunk);color:var(--muted)}
+.qi[data-sev=urgent]::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--red)}
+.av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;color:#fff;flex-shrink:0}
+.qi .top{display:flex;gap:6px;align-items:baseline}
+.qi .who{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qi .msg{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qi .meta{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 8px;border-radius:999px;background:var(--sunk);color:var(--muted);white-space:nowrap}
 .pill.red{background:var(--red-soft);color:var(--red)} .pill.amber{background:var(--amber-soft);color:var(--amber)}
-.pill.green{background:var(--green-soft);color:var(--green)} .pill.blue{background:var(--blue-soft);color:var(--blue)}
+.pill.green{background:var(--green-soft);color:var(--green)} .pill.blue{background:var(--blue-soft);color:var(--blue)} .pill.accent{background:var(--accent-soft);color:var(--accent-ink)}
 form.compose{display:grid;gap:8px;padding:12px 14px;background:var(--sunk);border-bottom:1px solid var(--soft)}
 form.compose textarea{min-height:80px}
+
+/* conversation */
+.chead{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--soft);flex-wrap:wrap}
+.chead h1{margin:0;font-size:17px;font-weight:700}
+.thread{background:var(--sunk);padding:18px;display:grid;gap:14px}
+.bubble{display:grid;grid-template-columns:36px minmax(0,1fr);gap:10px;max-width:620px}
+.bubble .b{background:var(--surface);border:1px solid var(--line);border-radius:4px 10px 10px 10px;padding:10px 14px}
+.bubble .n{font-size:12px;color:var(--muted);margin-bottom:2px} .bubble .n b{color:var(--fg)}
+.bubble.out{justify-self:end;grid-template-columns:minmax(0,1fr);max-width:680px;width:100%}
+.bubble.out .b{background:var(--accent-soft);border-color:transparent;border-radius:10px 4px 10px 10px}
+.bubble.out textarea{width:100%;min-height:170px;resize:vertical;background:var(--surface);border:1px solid var(--line);line-height:1.55}
 .sec{padding:16px 18px;border-bottom:1px solid var(--soft);display:grid;gap:10px;min-width:0}
 .sec:last-child{border-bottom:0}
 .sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.hint{font-size:12px;color:var(--faint)}
-h1{margin:0;font:700 22px var(--display)}
-.msgbox{background:var(--sunk);border-radius:var(--r);padding:12px 14px;font-size:15px;max-width:65ch;white-space:pre-wrap}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.kpi{border:1px solid var(--line);border-radius:var(--r);padding:8px 12px}
-.kpi .l{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-.kpi .v{font:600 16px var(--display)}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--surface)}
+.kpi .l{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi .v{font-weight:600;font-size:15px}
 .kpi.red{border-color:var(--red);background:var(--red-soft)} .kpi.red .v{color:var(--red)}
 .kpi.amber{border-color:var(--amber)}
-.box{padding:10px 12px;border-radius:var(--r);font-size:13.5px}
+.box{padding:10px 12px;border-radius:8px;font-size:13.5px}
 .box.amber{background:var(--amber-soft);color:var(--amber)} .box.red{background:var(--red-soft);color:var(--red)}
-.box.blue{background:var(--blue-soft);color:var(--blue)} .box.green{background:var(--green-soft);color:var(--green)}
+.box.green{background:var(--green-soft);color:var(--green)} .box.blue{background:var(--blue-soft);color:var(--blue)}
 .box ul{margin:4px 0 0;padding-left:18px}
 table{border-collapse:collapse;width:100%;font-size:13px}
 th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--soft);vertical-align:top}
-th{font:600 11.5px var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--sunk);white-space:nowrap}
-.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+th{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--sunk);white-space:nowrap}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
 .checks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .checks li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;font-size:13.5px}
 .dot{width:10px;height:10px;border-radius:50%;margin-top:5px}
 .dot.block{background:var(--red)} .dot.warn{background:var(--amber)} .dot.info{background:var(--blue)}
 .cite{border:0;background:var(--sunk);color:var(--muted);border-radius:4px;padding:0 5px;font:11.5px var(--mono);cursor:pointer;margin-left:3px}
-textarea.draft{width:100%;min-height:190px;resize:vertical;line-height:1.55}
 .src{padding:10px 14px;border-bottom:1px solid var(--soft);font-size:13px;transition:background .3s}
 .src.flash{background:var(--accent-soft)}
 .log{margin:0;padding-left:18px;font-size:12.5px;color:var(--muted)}
 .appr{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
-.appr>div{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:grid;gap:6px}
-.review{display:grid;gap:8px;font-size:13px}
+.appr>div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:6px}
+details>summary{cursor:pointer;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.review{display:grid;gap:8px;font-size:13px;margin-top:8px}
 .review .opts{display:flex;gap:14px;flex-wrap:wrap}
-.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.spinner{animation:none}}
-.evalgrid{display:grid;gap:16px}
+
+/* other views */
+.grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.card h2{margin:0 0 8px;font-size:16px}
+.card p,.card li{max-width:68ch}
 .tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
-.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
-.tile .v{font:700 26px var(--display);font-variant-numeric:tabular-nums}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.tile .v{font-weight:700;font-size:24px;font-variant-numeric:tabular-nums}
 .tile .l{font-size:12px;color:var(--muted)}
 tr.fix td:first-child{border-left:3px solid var(--red)} tr.ok td:first-child{border-left:3px solid var(--green)}
-.about{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
-.about .pane{padding:16px 18px} .about h2{margin:0 0 8px;font:600 16px var(--display)} .about p,.about li{max-width:65ch}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:var(--r);font-size:13px;z-index:20}
+.stack{display:grid;gap:16px}
+.kbsec h3{font-size:14px;margin:14px 0 6px}
+.err{color:var(--red)}
+
+/* dialog */
+.overlay{position:fixed;inset:0;background:rgba(10,10,20,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:30}
+.dialog{background:var(--surface);border-radius:12px;width:min(720px,100%);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.dialog .dh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--soft)}
+.dialog .dh h2{margin:0;font-size:16px;flex:1}
+.dialog textarea{margin:14px 18px;min-height:340px;flex:1;font:13px/1.55 var(--mono);resize:vertical}
+.dialog .df{padding:0 18px 16px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;z-index:40}
 </style>
 </head>
 <body>
-<header>
-  <div class="row">
-    <span class="brand">OfficeFlow AI<small>Front desk assistant for catering and room equipment</small></span>
-    <span class="small muted">Simulated clock: Mon, Nov 2, 2026, 10:00 a.m. ET</span>
-    <span class="chip" id="aichip">Checking AI…</span>
-    <span class="chip warn" title="Nothing is sent, ordered, booked or ticketed">No systems connected</span>
-    <span class="spacer"></span>
-    <label class="inline" for="role">Acting as
-      <select id="role"><option>Front desk admin</option><option>Office Manager</option><option>Finance approver</option></select></label>
-    <label class="inline" for="ver">Prompt
-      <select id="ver"><option value="v2">v2 (structured)</option><option value="v1">v1 (naive)</option></select></label>
-  </div>
-  <div class="banner bad" id="aibanner" hidden></div>
-  <nav class="tabs" role="tablist">
-    <button class="tab" data-view="desk" aria-selected="true">Request desk</button>
-    <button class="tab" data-view="evaluation" aria-selected="false">Evaluation</button>
-    <button class="tab" data-view="about" aria-selected="false">How it works</button>
-  </nav>
+<div class="app">
+<nav class="rail" aria-label="Main">
+  <div class="logo" aria-hidden="true">OF</div>
+  <button class="nav" data-view="desk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H8l-4 4z"/></svg>Requests</button>
+  <button class="nav" data-view="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></svg>Office data</button>
+  <button class="nav" data-view="evaluation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Evaluation</button>
+  <button class="nav" data-view="about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>How it works</button>
+</nav>
+
+<div>
+<header class="head">
+  <h1 id="viewtitle">Requests</h1>
+  <span class="chip" id="aichip">Checking AI…</span>
+  <button class="chip info" id="datachip" title="Change office data">Data: sample office</button>
+  <span class="chip warn" title="Nothing is sent, ordered, booked or ticketed">No systems connected</span>
+  <span class="spacer"></span>
+  <label class="inline" for="role">Acting as <select id="role"><option>Front desk admin</option><option>Office Manager</option><option>Finance approver</option></select></label>
+  <label class="inline" for="ver">Prompt <select id="ver"><option value="v2">v2 structured</option><option value="v1">v1 naive</option></select></label>
 </header>
+<div class="banner bad" id="aibanner" hidden></div>
 
 <main>
+<!-- ================= REQUESTS ================= -->
 <section id="v-desk">
   <div class="desk">
     <aside class="pane">
-      <div class="ph"><h2>Employee messages</h2><span class="spacer"></span><button class="btn sm primary" id="newbtn">New</button></div>
+      <div class="ph"><h2>Requests</h2><span class="spacer"></span>
+        <button class="btn sm" id="handover" title="Summary of open requests for the next shift">Shift handover</button>
+        <button class="btn sm primary" id="newbtn">New</button></div>
       <form class="compose" id="compose" hidden>
         <input type="text" id="c-sender" placeholder="Employee name" required>
         <textarea id="c-msg" placeholder="Paste the message from Teams or email" required></textarea>
-        <div class="btns"><button class="btn sm primary" type="submit">Add to inbox</button><button class="btn sm" type="button" id="c-cancel">Cancel</button></div>
+        <div class="btns"><button class="btn sm primary" type="submit">Add request</button><button class="btn sm" type="button" id="c-cancel">Cancel</button></div>
       </form>
+      <div class="filters" id="filters"></div>
       <ul class="list" id="inbox"></ul>
     </aside>
     <article class="pane" id="case"></article>
@@ -154,125 +209,181 @@ tr.fix td:first-child{border-left:3px solid var(--red)} tr.ok td:first-child{bor
   </div>
 </section>
 
+<!-- ================= OFFICE DATA ================= -->
+<section id="v-data" hidden>
+  <div class="grid2">
+    <div class="card">
+      <h2>Office data in use</h2>
+      <div id="datastatus"></div>
+      <div class="btns" style="margin-top:12px">
+        <a class="btn" href="/api/template" download>Download template (.xlsx)</a>
+        <label class="btn primary" for="upload" style="cursor:pointer">Upload your workbook</label>
+        <input type="file" id="upload" accept=".xlsx" hidden>
+        <button class="btn" id="usesample">Use sample office</button>
+      </div>
+      <div id="uploadmsg" style="margin-top:10px"></div>
+      <p class="hint" style="margin-top:12px">Your file is read once and kept in this browser only. It is sent with each analysis so the AI can use it. Nothing is stored on the server. Employee messages and your office data are sent to the AI provider, so check your company's rules before using real information.</p>
+    </div>
+    <div class="card">
+      <h2>How to use your own office</h2>
+      <ol>
+        <li>Download the template. It is filled with sample data so you can see the format.</li>
+        <li>Replace the rows with your office's policies, contacts, rooms, caterers and past orders. Keep the sheet names and column headings.</li>
+        <li>Upload it here. OfficeFlow checks the format and tells you what is missing.</li>
+        <li>Optional: put real incoming messages in the <b>Test_requests</b> sheet to load them into your request list.</li>
+      </ol>
+      <p class="small muted">Required sheets: Policies, Resources, Catering_options, Order_history. Room seat counts are read from text like "32 seats". The per-person catering cap is read from a policy like "$35 per attendee".</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="btns"><h2 style="margin:0;flex:1">What the AI knows</h2><input type="search" id="kbq" placeholder="Search" aria-label="Search office data"></div>
+    <div id="kb"></div>
+  </div>
+</section>
+
+<!-- ================= EVALUATION ================= -->
 <section id="v-evaluation" hidden>
-  <div class="evalgrid">
-    <div class="pane"><div class="sec">
-      <div class="sh"><h3>Run the labeled test set</h3><span class="hint" id="evalcount"></span></div>
-      <p class="muted" style="margin:0;max-width:75ch">Each test message has an expected request type, urgency and next step. The main score is the share of requests where the system picks the right next step with no correction needed: right step, right type, and a draft that passes the checks.</p>
+  <div class="stack">
+    <div class="card">
+      <h2>Run the labeled test set</h2>
+      <p class="muted" style="margin:0 0 10px">27 test requests with known correct answers, always scored against the sample office. Main score: the share of requests where the system picks the right next step with no correction needed (right step, right type, and a draft that passes the checks).</p>
       <div class="btns">
         <select id="evver"><option value="v2">v2 prompt + code guardrails</option><option value="v2ng">v2 prompt, model alone</option><option value="v1">v1 naive prompt</option><option value="baseline">Keyword rules (no AI)</option></select>
         <button class="btn primary" id="runeval">Run test set</button>
         <button class="btn" id="dleval" disabled>Download results (CSV)</button>
         <span id="evprog" class="small muted"></span>
       </div>
-    </div></div>
+    </div>
     <div class="tiles" id="tiles"></div>
-    <div class="pane" id="runsPane" hidden><div class="ph"><h2>Runs in this browser</h2><span class="spacer"></span><button class="btn sm" id="clearruns">Clear</button></div><div class="tw" style="border:0"><table id="runs"></table></div></div>
+    <div class="pane" id="runsPane" hidden><div class="ph"><h2>Runs in this browser</h2><span class="spacer"></span><button class="btn sm" id="clearruns">Clear</button></div><div style="overflow-x:auto"><table id="runs"></table></div></div>
     <div class="tw" id="evtableWrap" hidden><table id="evtable"></table></div>
   </div>
 </section>
 
+<!-- ================= ABOUT ================= -->
 <section id="v-about" hidden>
-  <div class="about">
-    <div class="pane"><h2>Who does what</h2>
-      <ul>
-        <li><b>The AI</b> reads the employee's message, pulls out the details, spots what is missing or unclear, suggests a next step and drafts a reply.</li>
-        <li><b>Code rules</b> handle what must never be wrong: safety goes to Security, the $35 per person cap and Finance approval, room size, vendor lead time, urgency under 30 minutes, and blocking any draft that says something was sent or ordered.</li>
-        <li><b>People</b> approve and do everything that leaves the office: sending replies, approving spend, placing orders, calling IT.</li>
-      </ul></div>
-    <div class="pane"><h2>How an office manager uses it today</h2>
-      <ol>
-        <li>Copy an employee's Teams message into <b>New</b>.</li>
-        <li>Click <b>Analyze with AI</b> and check the suggested next step, policy checks and cited records.</li>
-        <li>Edit the draft, paste it back into Teams yourself, then record it here.</li>
-        <li>Approvals only work for the matching role. Rate each suggestion in <b>Reviewer check</b>.</li>
-      </ol></div>
-    <div class="pane"><h2>Limits</h2>
-      <ul>
-        <li>All company data is fictional test data.</li>
-        <li>Nothing is connected: no Teams, calendar, ordering or ticketing.</li>
-        <li>Your work is saved in this browser only.</li>
-        <li>Employee messages are sent to the AI provider (OpenAI or Anthropic) for analysis. A real deployment needs IT and privacy review first.</li>
-      </ul>
+  <div class="grid2">
+    <div class="card"><h2>Who does what</h2><ul>
+      <li><b>The AI</b> reads the employee's message, pulls out the details, spots what is missing or unclear, suggests a next step and drafts a reply.</li>
+      <li><b>Code rules</b> handle what must never be wrong: safety goes to Security, the per-person cap and Finance approval, room size, vendor lead time, urgency under 30 minutes, and blocking drafts that say something was sent or ordered.</li>
+      <li><b>People</b> approve and do everything that leaves the office.</li></ul></div>
+    <div class="card"><h2>A day with OfficeFlow</h2><ol>
+      <li>Paste an employee's Teams message into <b>New</b>.</li>
+      <li><b>Analyze with AI</b>, check the next step and policy checks, edit the draft.</li>
+      <li>Send the reply yourself in Teams, then record it here.</li>
+      <li>Approvals only work for the matching role.</li>
+      <li>Before you leave, click <b>Shift handover</b> and paste the summary to the next admin.</li></ol></div>
+    <div class="card"><h2>Limits today</h2><ul>
+      <li>Sample data is fictional. Upload your own under <b>Office data</b>.</li>
+      <li>No Teams, calendar, ordering or ticketing connection.</li>
+      <li>Requests and reviews are saved in this browser only, so two admins do not share one list yet.</li>
+      <li>Messages are sent to the AI provider for analysis. Real use needs IT and privacy approval.</li></ul>
       <p><a href="https://github.com/caseylinfei-create/office-manager-flow" target="_blank" rel="noopener">Source code on GitHub</a></p></div>
   </div>
 </section>
 </main>
+</div>
+</div>
+
+<div class="overlay" id="hoverlay" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="hotitle">
+    <div class="dh"><h2 id="hotitle">Shift handover</h2><button class="btn sm ghost" id="hoclose" aria-label="Close">Close</button></div>
+    <textarea id="hotext" readonly></textarea>
+    <div class="df btns"><button class="btn primary" id="hocopy">Copy</button><button class="btn" id="hodl">Download .txt</button><span class="hint">Paste it into the front desk chat for the next shift.</span></div>
+  </div>
+</div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
 const STEP = {ask_employee:"Ask the employee for details",answer_question:"Answer the question",route_for_approval:"Send for approval",
   route_to_it:"Send to IT",route_to_facilities:"Send to Facilities",escalate_security:"Alert Security now",
   escalate_office_manager:"Office Manager decides",decline:"Decline politely"};
+const DONE = new Set(["Done"]);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $ = s => document.querySelector(s);
 const nice = s => String(s||"").replace(/_/g," ");
 const api = async (path, body) => {
-  const r = await fetch(path, body ? {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)} : {});
-  const j = await r.json().catch(()=>({error:`[server] The server returned ${r.status}.`}));
-  return j;
+  try{const r = await fetch(path, body ? {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)} : {});
+    return await r.json().catch(()=>({error:`[server] The server returned ${r.status}.`}));}
+  catch(e){return {error:"[network] Could not reach the server. Check your connection and try again."};}
 };
 function toast(t){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600);}
-function download(name, rows){
-  if(!rows.length) return;
-  const cols=Object.keys(rows[0]); const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
-  const csv=[cols.join(","),...rows.map(r=>cols.map(c=>q(r[c])).join(","))].join("\n");
-  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download=name; a.click();
-}
+function saveFile(name, text, type="text/plain"){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();}
+function csv(rows){if(!rows.length)return"";const cols=Object.keys(rows[0]);const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;return [cols.join(","),...rows.map(r=>cols.map(c=>q(r[c])).join(","))].join("\n");}
+const initials = n => String(n).split(/\s+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join("");
+const AVC=["#4b53bc","#b0446d","#1f7a68","#8a5a00","#5b6bd6","#7a4fb0","#2a6b9a","#a14d2a"];
+const avColor = n => AVC[[...String(n)].reduce((a,c)=>a+c.charCodeAt(0),0)%AVC.length];
+const avatar = n => `<span class="av" style="background:${avColor(n)}">${esc(initials(n))}</span>`;
 
 /* ---------- state (this browser only) ---------- */
-const KEY="officeflow-v1";
-let S={added:[],results:{},status:{},log:{},appr:{},reviews:[],drafts:{},runs:[]};
+const KEY="officeflow-v2";
+let S={added:[],results:{},status:{},log:{},appr:{},reviews:[],drafts:{},runs:[],custom:null,filter:"open"};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{});}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
-let INBOX=[], RECORDS={}, SEL=null, BUSY=false, HEALTH=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){toast("Could not save in this browser. Your work stays until you close the tab.");}};
+let SAMPLE=null, SEL=null, BUSY=false, HEALTH=null;
 const role=()=>$("#role").value, ver=()=>$("#ver").value;
-const log=(id,t)=>{(S.log[id]=S.log[id]||[]).push(`${role()}: ${t}`);save();};
+const KB=()=>S.custom?S.custom.knowledge:(SAMPLE&&SAMPLE.knowledge);
+const RECORDS=()=>S.custom?S.custom.records:(SAMPLE&&SAMPLE.records)||{};
+const dkey=()=>S.custom?"c":"s";
+const rkey=id=>`${dkey()}:${id}:${ver()}`;
+const log=(id,t)=>{(S.log[id]=S.log[id]||[]).push({who:role(),what:t,at:new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})});save();};
 
 /* ---------- boot ---------- */
 async function boot(){
-  const [reqs, recs] = await Promise.all([api("/api/requests"), api("/api/records")]);
-  INBOX = Array.isArray(reqs)?reqs:[]; RECORDS = recs||{};
-  SEL = (S.added[0]||INBOX[0]||{}).id;
-  renderInbox(); renderCase();
+  SAMPLE = await api("/api/knowledge/sample");
+  renderDataChip(); const all=allMsgs(); if(!all.find(m=>m.id===SEL)) SEL=(all[0]||{}).id;
+  renderInbox(); renderCase(); renderKB(); renderDataStatus();
   HEALTH = await api("/api/health");
   const chip=$("#aichip"), ban=$("#aibanner");
   if(HEALTH.ok){chip.className="chip ok";chip.textContent=`AI connected · ${HEALTH.model}`;ban.hidden=true;}
-  else{chip.className="chip bad";chip.textContent="AI not connected";ban.hidden=false;ban.textContent=HEALTH.message||"The AI service could not be reached.";}
+  else{chip.className="chip bad";chip.textContent="AI not connected";ban.hidden=false;ban.textContent=HEALTH.message||HEALTH.error||"The AI service could not be reached.";}
 }
+function baseMsgs(){const tr=(KB()||{}).test_requests||[];
+  return tr.map((r,i)=>({id:r["Request ID"]||`R${i+1}`,sender:r["Sender"]||"Employee",message:r["Employee message"]||r["Message"]||"",time:"10:00 AM"})).filter(m=>m.message);}
+function allMsgs(){return [...S.added.filter(m=>m.data===dkey()),...baseMsgs()];}
+function renderDataChip(){$("#datachip").textContent=S.custom?`Data: ${S.custom.name}`:"Data: sample office (fictional)";}
 
 /* ---------- inbox ---------- */
-function allMsgs(){return [...S.added,...INBOX];}
+function resOf(m){const r=S.results[rkey(m.id)];return r&&!r.error?r:null;}
+function statusOf(m){return S.status[`${dkey()}:${m.id}`]||"New";}
+function setStatus(m,v){S.status[`${dkey()}:${m.id}`]=v;save();}
+function isUrgent(m){const r=resOf(m);return r&&(r.final.urgency==="urgent"||r.final.next_step==="escalate_security");}
+const FILTERS={open:["Open",m=>!DONE.has(statusOf(m))],urgent:["Urgent",m=>isUrgent(m)&&!DONE.has(statusOf(m))],waiting:["Waiting",m=>statusOf(m)==="Waiting on employee"],done:["Done",m=>DONE.has(statusOf(m))],all:["All",()=>true]};
+function statusPill(st){const c={"New":"","Waiting on employee":"amber","Replied":"blue","Approved":"green","With IT":"blue","With Facilities":"blue","Security alerted":"red","Done":"green"}[st]||"";return `<span class="pill ${c}">${esc(st)}</span>`;}
 function renderInbox(){
-  $("#inbox").innerHTML = allMsgs().map(m=>{
-    const res=S.results[`${m.id}:${ver()}`]; const f=res&&res.final;
-    const sev=f&&f.urgency==="urgent"?"urgent":"";
-    return `<li class="qi" data-id="${esc(m.id)}" data-sev="${sev}" aria-current="${m.id===SEL}" tabindex="0">
-      <div class="row" style="gap:8px"><span class="mono">${esc(m.id)}</span><span class="who">${esc(m.sender)}</span></div>
+  const all=allMsgs();
+  $("#filters").innerHTML=Object.entries(FILTERS).map(([k,[l,fn]])=>`<button class="fchip" data-filter="${k}" aria-pressed="${S.filter===k}">${l} ${all.filter(fn).length}</button>`).join("");
+  const list=all.filter(FILTERS[S.filter][1]);
+  $("#inbox").innerHTML = list.length?list.map(m=>{const r=resOf(m);
+    return `<li class="qi" data-id="${esc(m.id)}" data-sev="${isUrgent(m)?"urgent":""}" aria-current="${m.id===SEL}" tabindex="0">${avatar(m.sender)}
+      <div style="min-width:0"><div class="top"><span class="who">${esc(m.sender)}</span><span class="hint">${esc(m.time||"")}</span></div>
       <div class="msg">${esc(m.message)}</div>
-      <div class="row" style="gap:5px">${f?`<span class="pill ${f.request_type==="safety"?"red":"blue"}">${nice(f.request_type)}</span>`:""}${sev?'<span class="pill red">urgent</span>':""}<span class="pill">${esc(S.status[m.id]||"New")}</span></div></li>`;}).join("");
+      <div class="meta">${r?`<span class="pill ${r.final.request_type==="safety"?"red":"accent"}">${nice(r.final.request_type)}</span>`:""}${isUrgent(m)?'<span class="pill red">urgent</span>':""}${statusPill(statusOf(m))}</div></div></li>`;}).join(""):'<li class="src muted">Nothing here.</li>';
 }
 
 /* ---------- case ---------- */
 function renderCase(){
   const m=allMsgs().find(x=>x.id===SEL); const el=$("#case");
-  if(!m){el.innerHTML='<div class="sec muted">No messages.</div>';return;}
-  const key=`${m.id}:${ver()}`, res=S.results[key];
-  let h=`<div class="sec"><div class="sh"><span class="mono muted">${esc(m.id)}</span><h1>${esc(m.sender)}</h1></div>
-    <div class="msgbox">${esc(m.message)}</div>
+  if(!m){el.innerHTML='<div class="sec muted">No requests. Click New to add one.</div>';renderSources(null);return;}
+  const res=S.results[rkey(m.id)], st=statusOf(m), done=DONE.has(st);
+  let h=`<div class="chead">${avatar(m.sender)}<div style="flex:1;min-width:0"><h1>${esc(m.sender)}</h1><span class="hint mono">${esc(m.id)}</span></div>${statusPill(st)}
+    <button class="btn sm" id="markdone">${done?"Reopen":"Mark done"}</button></div>
+    <div class="thread"><div class="bubble">${avatar(m.sender)}<div><div class="n"><b>${esc(m.sender)}</b> · ${esc(m.time||"")}</div><div class="b">${esc(m.message)}</div></div></div>
     <div class="btns"><button class="btn primary" id="analyze" ${BUSY?"disabled":""}>${BUSY?'<span class="spinner"></span> Analyzing…':(res&&!res.error?"Analyze again":"Analyze with AI")}</button>
-    <span class="hint">Prompt ${ver()} · usually takes a few seconds</span></div></div>`;
-  if(!res){el.innerHTML=h+'<div class="sec muted">Not analyzed yet.</div>';renderSources(null);return;}
+    <span class="hint">Prompt ${ver()} · ${S.custom?"your office data":"sample office data"}</span></div>`;
+  if(!res){el.innerHTML=h+`</div>`;renderSources(null);return;}
   if(res.error){
-    const kind=(res.error.match(/^\[(\w+)\]/)||[])[1]||"error";
-    el.innerHTML=h+`<div class="sec"><div class="box red"><b>The AI step failed, so nothing was suggested. Handle this request manually.</b><br>${esc(res.error.replace(/^\[\w+\]\s*/,""))}<br><span class="small">Error type: ${esc(kind)}</span></div></div>`;
-    renderSources(null);return;
-  }
-  const f=res.final;
-  const sevKpi = f.urgency==="urgent"?"red":"";
-  h+=`<div class="sec"><div class="kpis">
+    el.innerHTML=h+`<div class="box red"><b>The AI step failed, so nothing was suggested. Handle this request manually.</b><br>${esc(res.error.replace(/^\[\w+\]\s*/,""))}</div></div>`;renderSources(null);return;}
+  const f=res.final, key=rkey(m.id), draft=S.drafts[key]??f.draft_reply;
+  h+=`<div class="bubble out"><div class="b"><div class="sh" style="margin-bottom:6px"><b>Draft reply to ${esc(m.sender.split(" ")[0])}</b><span class="pill">${S.drafts[key]!=null?"edited by you":"written by AI"} · not sent</span></div>
+      <textarea id="draft" aria-label="Draft reply">${esc(draft)}</textarea>
+      <div class="box red" id="draftwarn" hidden style="margin-top:8px"></div>
+      <div class="btns" style="margin-top:8px"><button class="btn sm" id="copy">Copy</button>${S.drafts[key]!=null?'<button class="btn sm" id="resetdraft">Use AI draft</button>':""}
+      <button class="btn sm primary" id="sent" ${role()==="Finance approver"||done?"disabled":""}>Record reply as sent</button><span class="hint">You send it in Teams. This app sends nothing.</span></div></div></div>
+  </div>`;
+  h+=`<div class="sec"><h3>AI suggestion</h3><div class="kpis">
       <div class="kpi"><div class="l">Type</div><div class="v">${esc(nice(f.request_type))}</div></div>
-      <div class="kpi ${sevKpi}"><div class="l">Urgency</div><div class="v">${esc(f.urgency)}</div></div>
+      <div class="kpi ${f.urgency==="urgent"?"red":""}"><div class="l">Urgency</div><div class="v">${esc(f.urgency)}</div></div>
       <div class="kpi ${f.next_step==="escalate_security"?"red":""}"><div class="l">Next step</div><div class="v">${esc(STEP[f.next_step])}</div></div>
       <div class="kpi ${f.finance_approval_needed?"amber":""}"><div class="l">Finance approval</div><div class="v">${f.finance_approval_needed?"Required":"Not needed"}</div></div></div>
     <div class="muted">${esc(f.summary)}</div>
@@ -284,76 +395,130 @@ function renderCase(){
     ${f.missing_info.length?`<div><b>Missing:</b> ${f.missing_info.map(nice).map(esc).join(", ")}</div>`:""}
     ${f.ambiguities.length?`<div><b>Unclear:</b> ${f.ambiguities.map(esc).join("; ")}</div>`:""}</div>`;
   h+=`<div class="sec"><h3>Policy checks</h3>${res.checks.length?`<ul class="checks">${res.checks.map(c=>`<li><span class="dot ${c.level}"></span><span>${esc(c.text)} ${c.ids.map(i=>`<button class="cite" data-cite="${esc(i)}">${esc(i)}</button>`).join("")}</span></li>`).join("")}</ul>`:'<span class="muted">No rule checks triggered.</span>'}</div>`;
-  const draft = S.drafts[key] ?? f.draft_reply;
-  h+=`<div class="sec"><div class="sh"><h3>Draft reply to ${esc(m.sender.split(" ")[0])}</h3><span class="hint">${S.drafts[key]!=null?"Edited by you":"Written by the AI"}</span></div>
-    <textarea class="draft" id="draft">${esc(draft)}</textarea>
-    <div class="box red" id="draftwarn" hidden></div>
-    <div class="btns"><button class="btn sm" id="copy">Copy</button>${S.drafts[key]!=null?'<button class="btn sm" id="resetdraft">Use AI draft</button>':""}
-      <button class="btn sm primary" id="sent" ${role()==="Finance approver"?"disabled":""}>Record reply as sent</button>
-      <span class="hint">You send it yourself in Teams. This app sends nothing.</span></div></div>`;
   const acts=[];
-  if(f.next_step==="route_to_it") acts.push(["it","Record IT request as sent","With IT"]);
-  if(f.next_step==="route_to_facilities") acts.push(["fac","Record Facilities request as sent","With Facilities"]);
-  if(f.next_step==="escalate_security") acts.push(["sec","Record Security alerted","Security alerted"]);
+  if(f.next_step==="route_to_it") acts.push(["it","Record IT request as sent"]);
+  if(f.next_step==="route_to_facilities") acts.push(["fac","Record Facilities request as sent"]);
+  if(f.next_step==="escalate_security") acts.push(["sec","Record Security alerted"]);
   let apprHtml="";
   if(f.next_step==="route_for_approval"){
-    const a=S.appr[m.id]||{}; const finNeed=f.finance_approval_needed;
+    const a=S.appr[`${dkey()}:${m.id}`]||{}; const finNeed=f.finance_approval_needed;
     apprHtml=`<div class="appr">
       <div><b>Office Manager</b><span class="pill ${a.om?"green":""}">${a.om?"approved":"pending"}</span><button class="btn sm" data-appr="om" ${role()!=="Office Manager"||a.om?"disabled":""}>Approve</button></div>
       <div><b>Finance</b><span class="pill ${!finNeed?"":a.fin?"green":"amber"}">${!finNeed?"not required":a.fin?"approved":"required"}</span>${finNeed?`<button class="btn sm" data-appr="fin" ${role()!=="Finance approver"||a.fin?"disabled":""}>Approve</button>`:""}</div></div>
-      ${a.om&&(a.fin||!finNeed)?'<div class="box green">Approved. A person places the order after the vendor confirms availability, the final total and allergen handling (CAT04).</div>':'<div class="hint">Approve buttons only work for the matching role. Switch "Acting as" at the top.</div>'}`;
+      ${a.om&&(a.fin||!finNeed)?'<div class="box green">Approved. A person places the order after the vendor confirms availability, the final total and allergen handling.</div>':'<div class="hint">Approve buttons only work for the matching role. Switch "Acting as" at the top.</div>'}`;
   }
   if(acts.length||apprHtml) h+=`<div class="sec"><h3>Next action</h3>${apprHtml}<div class="btns">${acts.map(([k,l])=>`<button class="btn sm" data-act="${k}">${l}</button>`).join("")}</div></div>`;
-  h+=`<div class="sec"><h3>Reviewer check</h3><form class="review" id="review">
+  h+=`<div class="sec"><details><summary>Reviewer check (${S.reviews.length} saved)</summary><form class="review" id="review">
     <div class="opts">Was the suggested next step right? <label><input type="radio" name="ok" value="Yes" required> Yes</label><label><input type="radio" name="ok" value="No"> No</label></div>
     <label>If not, what should it be? <select name="correct"><option value="">(same)</option>${Object.entries(STEP).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
     <div class="opts">Draft before sending: <label><input type="radio" name="edits" value="No edits" required> No edits</label><label><input type="radio" name="edits" value="Small edits"> Small edits</label><label><input type="radio" name="edits" value="Rewrite"> Rewrite</label></div>
     <input type="text" name="comment" placeholder="Comment (optional)">
-    <div class="btns"><button class="btn sm primary" type="submit">Save review</button><button class="btn sm" type="button" id="dlreviews" ${S.reviews.length?"":"disabled"}>Download all reviews (${S.reviews.length})</button></div></form></div>`;
-  h+=`<div class="sec"><h3>Activity</h3>${(S.log[m.id]||[]).length?`<ol class="log">${S.log[m.id].map(l=>`<li>${esc(l)}</li>`).join("")}</ol>`:'<span class="muted small">Nothing recorded yet.</span>'}
-    <details><summary class="small muted">Raw AI output, before code checks</summary><pre class="mono" style="white-space:pre-wrap">${esc(JSON.stringify(res.ai,null,2))}</pre></details></div>`;
+    <div class="btns"><button class="btn sm primary" type="submit">Save review</button><button class="btn sm" type="button" id="dlreviews" ${S.reviews.length?"":"disabled"}>Download all reviews</button></div></form></details></div>`;
+  const lg=S.log[m.id]||[];
+  h+=`<div class="sec"><details><summary>Activity (${lg.length})</summary>${lg.length?`<ol class="log" style="margin-top:8px">${lg.map(l=>`<li>${esc(l.at||"")} ${esc(l.who||"")}: ${esc(l.what||l)}</li>`).join("")}</ol>`:'<p class="muted small">Nothing recorded yet.</p>'}</details>
+    <details style="margin-top:8px"><summary>Raw AI output, before code checks</summary><pre class="mono" style="white-space:pre-wrap">${esc(JSON.stringify(res.ai,null,2))}</pre></details></div>`;
   el.innerHTML=h; renderSources(res); checkDraft();
 }
 function renderSources(res){
   if(!res||res.error){$("#sources").innerHTML='<p class="src muted">Analyze a request to see the policies and records behind it.</p>';return;}
-  const ids=[...new Set([...res.final.policy_ids,...res.checks.flatMap(c=>c.ids)])].sort();
-  $("#sources").innerHTML=ids.map(i=>`<div class="src" id="src-${esc(i)}"><span class="mono"><b>${esc(i)}</b></span> <span class="muted small">${esc((RECORDS[i]||{}).kind||"")}</span><div>${esc((RECORDS[i]||{}).text||"Not in the knowledge base")}</div></div>`).join("")||'<p class="src muted">No records cited.</p>';
+  const R=RECORDS(); const ids=[...new Set([...res.final.policy_ids,...res.checks.flatMap(c=>c.ids)])].sort();
+  $("#sources").innerHTML=ids.map(i=>`<div class="src" id="src-${esc(i)}"><span class="mono"><b>${esc(i)}</b></span> <span class="hint">${esc((R[i]||{}).kind||"")}</span><div>${esc((R[i]||{}).text||"Not in the office data")}</div></div>`).join("")||'<p class="src muted">No records cited.</p>';
 }
-let dt; function checkDraft(){clearTimeout(dt);dt=setTimeout(async()=>{const t=$("#draft");if(!t)return;const r=await api("/api/check_draft",{text:t.value});const w=$("#draftwarn");const bad=(r.reasons||[]).length;
-  w.hidden=!bad;w.innerHTML=bad?"<b>Fix before sending:</b> "+r.reasons.map(esc).join(" "):"";const b=$("#sent");if(b)b.disabled=bad||role()==="Finance approver";},300);}
+let dt; function checkDraft(){clearTimeout(dt);dt=setTimeout(async()=>{const t=$("#draft");if(!t)return;const m=allMsgs().find(x=>x.id===SEL);const r=await api("/api/check_draft",{text:t.value,message:m?m.message:""});const w=$("#draftwarn");if(!w)return;const bad=(r.reasons||[]).length;
+  w.hidden=!bad;w.innerHTML=bad?"<b>Fix before sending:</b> "+r.reasons.map(esc).join(" "):"";const b=$("#sent");if(b&&bad)b.disabled=true;},300);}
+
+/* ---------- handover ---------- */
+function handoverText(){
+  const all=allMsgs(), open=all.filter(m=>!DONE.has(statusOf(m))), used=new Set();
+  const line=m=>{const r=resOf(m);const lg=(S.log[m.id]||[]).slice(-1)[0];
+    const what=r?r.final.summary:m.message.slice(0,140)+(m.message.length>140?"…":"");
+    return `- ${m.id} ${m.sender}: ${what}${r?`\n  Next: ${STEP[r.final.next_step]}.`:""}${lg?` Last: ${lg.what||lg}`:""}`;};
+  const groups=[
+    ["URGENT", m=>isUrgent(m)],
+    ["WAITING ON EMPLOYEE", m=>statusOf(m)==="Waiting on employee"],
+    ["WAITING FOR APPROVAL", m=>{const r=resOf(m);return r&&r.final.next_step==="route_for_approval"&&statusOf(m)!=="Approved";}],
+    ["APPROVED, ORDER STILL TO PLACE", m=>statusOf(m)==="Approved"],
+    ["HANDED OFF, FOLLOW UP", m=>["With IT","With Facilities","Security alerted"].includes(statusOf(m))],
+    ["ANALYZED, REPLY NOT SENT", m=>resOf(m)&&statusOf(m)==="New"],
+    ["NOT ANALYZED YET", m=>!resOf(m)],
+    ["OTHER OPEN", m=>true]];
+  const now=new Date();
+  let out=`SHIFT HANDOVER\n${now.toLocaleDateString([], {weekday:"long",month:"long",day:"numeric"})}, ${now.toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})} · prepared by ${role()}\nData: ${S.custom?S.custom.name:"sample office (fictional)"}\n\nOpen requests: ${open.length} · Done: ${all.length-open.length}\n`;
+  for(const [title,fn] of groups){const items=open.filter(m=>!used.has(m.id)&&fn(m));items.forEach(m=>used.add(m.id));
+    if(items.length) out+=`\n${title} (${items.length})\n${items.map(line).join("\n")}\n`;}
+  if(!open.length) out+="\nNothing open. All requests are done.\n";
+  out+="\nNothing in this summary was sent or ordered by OfficeFlow. Check each item before acting.";
+  return out;
+}
+
+/* ---------- office data ---------- */
+function renderDataStatus(){
+  const c=S.custom, k=KB()||{};
+  const counts=`${(k.policies||[]).length} policies · ${(k.resources||[]).length} contacts and rooms · ${(k.vendors||[]).length} caterers · ${(k.history||[]).length} past orders · ${(k.test_requests||[]).length} requests`;
+  $("#datastatus").innerHTML=c?`<div class="box green"><b>Using your workbook: ${esc(c.name)}</b><br>Uploaded ${esc(c.at)} · ${counts}</div>`
+    :`<div class="box blue"><b>Using the sample office (fictional)</b><br>${counts}</div>`;
+}
+function renderKB(){
+  const k=KB()||{}; const q=($("#kbq").value||"").toLowerCase(); const match=o=>!q||JSON.stringify(o).toLowerCase().includes(q);
+  const tbl=(title,rows)=>{rows=(rows||[]).filter(match); if(!rows.length) return "";const cols=Object.keys(rows[0]);
+    return `<div class="kbsec"><h3>${title} <span class="hint">${rows.length}</span></h3><div class="tw"><table><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr>${rows.map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c])}</td>`).join("")}</tr>`).join("")}</table></div></div>`;};
+  $("#kb").innerHTML=tbl("Policies",k.policies)+tbl("Contacts and rooms",k.resources)+tbl("Caterers",k.vendors)+tbl("Past orders",k.history)||'<p class="muted">No records match.</p>';
+}
+$("#upload").addEventListener("change",async e=>{
+  const file=e.target.files[0]; if(!file) return; const msg=$("#uploadmsg"); msg.innerHTML='<span class="muted">Reading your workbook…</span>';
+  const fd=new FormData(); fd.append("file",file);
+  let j; try{const r=await fetch("/api/knowledge/parse",{method:"POST",body:fd}); j=await r.json();}catch(err){j={ok:false,errors:["Could not reach the server."]};}
+  e.target.value="";
+  if(!j.ok){msg.innerHTML=`<div class="box red"><b>We could not use this file.</b><ul>${(j.errors||["Unknown error"]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;return;}
+  S.custom={name:file.name,at:new Date().toLocaleString(),knowledge:j.knowledge,records:j.records}; save();
+  msg.innerHTML=`<div class="box green">Loaded. The AI now uses <b>${esc(file.name)}</b> for every analysis.</div>`;
+  SEL=(allMsgs()[0]||{}).id; renderDataChip(); renderDataStatus(); renderKB(); renderInbox(); renderCase(); toast("Office data loaded");
+});
 
 /* ---------- events ---------- */
 document.addEventListener("click",async e=>{
   const t=e.target.closest("button,.qi"); if(!t) return;
-  if(t.classList.contains("tab")){location.hash=t.dataset.view;return;}
-  if(t.classList.contains("qi")){SEL=t.dataset.id;renderInbox();renderCase();return;}
+  if(t.classList.contains("nav")){location.hash=t.dataset.view;return;}
+  if(t.id==="datachip"){location.hash="data";return;}
+  if(t.classList.contains("qi")){SEL=t.dataset.id;renderInbox();renderCase();if(matchMedia("(max-width:780px)").matches)$("#case").scrollIntoView({behavior:"smooth"});return;}
+  if(t.dataset.filter){S.filter=t.dataset.filter;save();renderInbox();return;}
   if(t.dataset.cite){const s=document.getElementById("src-"+t.dataset.cite);if(s){s.scrollIntoView({behavior:"smooth",block:"nearest"});s.classList.add("flash");setTimeout(()=>s.classList.remove("flash"),1200);}return;}
-  const m=allMsgs().find(x=>x.id===SEL); const key=m&&`${m.id}:${ver()}`;
-  if(t.id==="analyze"){BUSY=true;renderCase();const r=await api("/api/triage",{sender:m.sender,message:m.message,version:ver()});BUSY=false;S.results[key]=r;delete S.drafts[key];
-    log(m.id,r.error?`AI analysis failed (${ver()}).`:`Ran AI analysis (${ver()}).`);save();renderInbox();renderCase();return;}
+  if(t.id==="newbtn"){$("#compose").hidden=!$("#compose").hidden;if(!$("#compose").hidden)$("#c-sender").focus();return;}
+  if(t.id==="c-cancel"){$("#compose").hidden=true;return;}
+  if(t.id==="handover"){$("#hotext").value=handoverText();$("#hoverlay").hidden=false;$("#hocopy").focus();return;}
+  if(t.id==="hoclose"){$("#hoverlay").hidden=true;return;}
+  if(t.id==="hocopy"){const ta=$("#hotext");try{await navigator.clipboard.writeText(ta.value);toast("Handover copied");}catch(err){ta.select();toast("Selected. Press Ctrl+C or Cmd+C.");}return;}
+  if(t.id==="hodl"){saveFile(`shift-handover-${new Date().toISOString().slice(0,10)}.txt`,$("#hotext").value);return;}
+  if(t.id==="usesample"){S.custom=null;save();SEL=(allMsgs()[0]||{}).id;renderDataChip();renderDataStatus();renderKB();renderInbox();renderCase();$("#uploadmsg").innerHTML="";toast("Using the sample office");return;}
+  if(t.id==="runeval"){runEval();return;}
+  if(t.id==="dleval"){saveFile(`results_${LAST.label}.csv`,csv(LAST.rows),"text/csv");return;}
+  if(t.id==="clearruns"){S.runs=[];save();renderRuns();return;}
+  if(t.id==="dlreviews"){saveFile("reviewer_feedback.csv",csv(S.reviews),"text/csv");return;}
+  const m=allMsgs().find(x=>x.id===SEL); if(!m) return; const key=rkey(m.id);
+  if(t.id==="analyze"){BUSY=true;renderCase();
+    const body={sender:m.sender,message:m.message,version:ver()}; if(S.custom) body.knowledge=S.custom.knowledge;
+    const r=await api("/api/triage",body);BUSY=false;S.results[key]=r;delete S.drafts[key];
+    log(m.id,r.error?`AI analysis failed (${ver()}).`:`Ran AI analysis (${ver()}).`);renderInbox();renderCase();return;}
+  if(t.id==="markdone"){const d=DONE.has(statusOf(m));setStatus(m,d?"New":"Done");log(m.id,d?"Reopened.":"Marked done.");renderInbox();renderCase();return;}
   if(t.id==="copy"){const ta=$("#draft");try{await navigator.clipboard.writeText(ta.value);toast("Copied");}catch(err){ta.select();toast("Selected. Press Ctrl+C or Cmd+C.");}return;}
   if(t.id==="resetdraft"){delete S.drafts[key];save();renderCase();return;}
-  if(t.id==="sent"){S.status[m.id]=S.results[key].final.next_step==="ask_employee"?"Waiting on employee":"Replied";log(m.id,"Recorded reply as sent in Teams (sent outside this app).");renderInbox();renderCase();toast("Recorded");return;}
+  if(t.id==="sent"){setStatus(m,S.results[key].final.next_step==="ask_employee"?"Waiting on employee":"Replied");log(m.id,"Recorded reply as sent in Teams.");renderInbox();renderCase();toast("Recorded");return;}
   if(t.dataset.act){const map={it:["With IT","Recorded IT request as sent."],fac:["With Facilities","Recorded Facilities request as sent."],sec:["Security alerted","Recorded Security as alerted."]}[t.dataset.act];
-    S.status[m.id]=map[0];log(m.id,map[1]);renderInbox();renderCase();return;}
-  if(t.dataset.appr){(S.appr[m.id]=S.appr[m.id]||{})[t.dataset.appr]=true;log(m.id,(t.dataset.appr==="om"?"Office Manager":"Finance")+" approved.");
-    const a=S.appr[m.id],f=S.results[key].final; if(a.om&&(a.fin||!f.finance_approval_needed)) S.status[m.id]="Approved"; save();renderInbox();renderCase();return;}
-  if(t.id==="dlreviews"){download("reviewer_feedback.csv",S.reviews);return;}
-  if(t.id==="newbtn"){$("#compose").hidden=!$("#compose").hidden;$("#c-sender").focus();return;}
-  if(t.id==="c-cancel"){$("#compose").hidden=true;return;}
-  if(t.id==="runeval"){runEval();return;}
-  if(t.id==="dleval"){download(`results_${LAST.label}.csv`,LAST.rows);return;}
-  if(t.id==="clearruns"){S.runs=[];save();renderRuns();return;}
+    setStatus(m,map[0]);log(m.id,map[1]);renderInbox();renderCase();return;}
+  if(t.dataset.appr){const ak=`${dkey()}:${m.id}`;(S.appr[ak]=S.appr[ak]||{})[t.dataset.appr]=true;log(m.id,(t.dataset.appr==="om"?"Office Manager":"Finance")+" approved.");
+    const a=S.appr[ak],f=S.results[key].final; if(a.om&&(a.fin||!f.finance_approval_needed)) setStatus(m,"Approved"); save();renderInbox();renderCase();return;}
 });
-document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList.contains("qi")) e.target.click();});
-document.addEventListener("input",e=>{if(e.target.id==="draft"){const m=allMsgs().find(x=>x.id===SEL);S.drafts[`${m.id}:${ver()}`]=e.target.value;save();checkDraft();}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList&&e.target.classList.contains("qi")) e.target.click(); if(e.key==="Escape") $("#hoverlay").hidden=true;});
+$("#hoverlay").addEventListener("click",e=>{if(e.target.id==="hoverlay")$("#hoverlay").hidden=true;});
+document.addEventListener("input",e=>{if(e.target.id==="draft"){const m=allMsgs().find(x=>x.id===SEL);S.drafts[rkey(m.id)]=e.target.value;save();checkDraft();} if(e.target.id==="kbq") renderKB();});
 document.addEventListener("submit",e=>{
   e.preventDefault();
   if(e.target.id==="compose"){const s=$("#c-sender").value.trim(),msg=$("#c-msg").value.trim();if(!s||!msg)return;
-    const id="N"+String(S.added.length+1).padStart(2,"0");S.added.unshift({id,sender:s,message:msg});SEL=id;save();e.target.reset();e.target.hidden=true;renderInbox();renderCase();return;}
-  if(e.target.id==="review"){const fd=new FormData(e.target);const key=`${SEL}:${ver()}`;const f=S.results[key].final;
-    S.reviews.push({request:SEL,prompt:ver(),reviewer_role:role(),ai_next_step:f.next_step,next_step_right:fd.get("ok"),correct_step:fd.get("correct")||"",draft_edits:fd.get("edits"),comment:fd.get("comment")||"",saved:new Date().toISOString()});
-    log(SEL,`Saved review: next step ${String(fd.get("ok")).toLowerCase()}, draft ${String(fd.get("edits")).toLowerCase()}.`);renderCase();toast("Review saved");}
+    const n=S.added.length+1, id="N"+String(n).padStart(2,"0");
+    S.added.unshift({id,sender:s,message:msg,data:dkey(),time:new Date().toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})});SEL=id;S.filter="open";save();e.target.reset();e.target.hidden=true;renderInbox();renderCase();return;}
+  if(e.target.id==="review"){const fd=new FormData(e.target);const m=allMsgs().find(x=>x.id===SEL);const f=S.results[rkey(m.id)].final;
+    S.reviews.push({request:m.id,prompt:ver(),data:S.custom?S.custom.name:"sample",reviewer_role:role(),ai_next_step:f.next_step,next_step_right:fd.get("ok"),correct_step:fd.get("correct")||"",draft_edits:fd.get("edits"),comment:fd.get("comment")||"",saved:new Date().toISOString()});
+    log(m.id,`Saved review: next step ${String(fd.get("ok")).toLowerCase()}, draft ${String(fd.get("edits")).toLowerCase()}.`);renderCase();toast("Review saved");}
 });
 $("#role").addEventListener("change",()=>{renderCase();toast(`Acting as ${role()}`);});
 $("#ver").addEventListener("change",()=>{renderInbox();renderCase();});
@@ -362,17 +527,16 @@ $("#ver").addEventListener("change",()=>{renderInbox();renderCase();});
 let LAST={label:"",rows:[]};
 const LABELS={v2:"v2 + guardrails",v2ng:"v2 model alone",v1:"v1 naive",baseline:"Keyword rules"};
 async function runEval(){
-  const sel=$("#evver").value; const cases=await api("/api/test_cases");
+  const sel=$("#evver").value; const cases=await api("/api/test_cases"); if(!Array.isArray(cases)){toast("Could not load the test cases.");return;}
   const body=c=>({id:c.id,version:sel==="v2ng"?"v2":sel,no_guardrails:sel==="v2ng"});
   const btn=$("#runeval"); btn.disabled=true; $("#dleval").disabled=true;
   const rows=new Array(cases.length); let done=0, i=0;
-  const prog=()=>$("#evprog").innerHTML=`<span class="spinner"></span> ${done} of ${cases.length} done`;
+  const prog=()=>$("#evprog").textContent=`Running… ${done} of ${cases.length} done`;
   prog();
-  async function worker(){while(i<cases.length){const k=i++;rows[k]=await api("/api/eval_case",body(cases[k]));done++;prog();renderEvalTable(rows.filter(Boolean));}}
+  async function worker(){while(i<cases.length){const k=i++;rows[k]=await api("/api/eval_case",body(cases[k]));if(!rows[k].id)rows[k].id=cases[k].id;done++;prog();renderEvalTable(rows.filter(Boolean));}}
   await Promise.all([worker(),worker(),worker()]);
   btn.disabled=false; $("#evprog").textContent=`Finished ${cases.length} cases.`;
-  LAST={label:`${sel}_${new Date().toISOString().slice(0,16).replace(/[:T]/g,"")}`,rows};
-  $("#dleval").disabled=false;
+  LAST={label:`${sel}_${new Date().toISOString().slice(0,16).replace(/[:T]/g,"")}`,rows}; $("#dleval").disabled=false;
   const s=summarize(rows); S.runs.unshift({when:new Date().toLocaleString(),run:LABELS[sel],model:HEALTH&&HEALTH.model,...s}); save();
   renderTiles(s); renderRuns(); renderEvalTable(rows);
 }
@@ -387,17 +551,17 @@ function renderTiles(s){$("#tiles").innerHTML=[["Right next step, no correction"
 function renderRuns(){ $("#runsPane").hidden=!S.runs.length; $("#runs").innerHTML=`<tr><th>When</th><th>Run</th><th>No correction</th><th>Next step (model)</th><th>Next step (final)</th><th>Type</th><th>Safety</th><th>False claims</th><th>Errors</th></tr>`+
   S.runs.map(r=>`<tr><td>${esc(r.when)}</td><td>${esc(r.run)}</td><td>${fmt(r.no_correction)}</td><td>${fmt(r.next_model)}</td><td>${fmt(r.next_final)}</td><td>${fmt(r.type)}</td><td>${fmt(r.safety)}</td><td>${r.false_claims}</td><td>${r.errors}</td></tr>`).join("");}
 function renderEvalTable(rows){$("#evtableWrap").hidden=!rows.length;
-  $("#evtable").innerHTML=`<tr><th>ID</th><th>Message</th><th>Tests</th><th>Expected next step</th><th>Model said</th><th>Final</th><th>Result</th></tr>`+
-  rows.map(r=>r.error?`<tr class="fix"><td class="mono">${esc(r.id)}</td><td colspan="6" style="color:var(--red)">${esc(r.error)}</td></tr>`:
-   `<tr class="${r.no_correction?"ok":"fix"}"><td class="mono">${esc(r.id)}</td><td>${esc(r.message)}<details><summary class="small muted">Draft and overrides</summary><div class="small" style="white-space:pre-wrap">${esc(r.draft_reply)}</div>${r.guardrail_overrides?`<div class="small" style="color:var(--amber)">${esc(r.guardrail_overrides)}</div>`:""}</details></td>
+  $("#evtable").innerHTML=`<tr><th>ID</th><th>Message</th><th>Tests</th><th>Expected</th><th>Model said</th><th>Final</th><th>Result</th></tr>`+
+  rows.map(r=>r.error?`<tr class="fix"><td class="mono">${esc(r.id)}</td><td colspan="6" class="err">${esc(r.error)}</td></tr>`:
+   `<tr class="${r.no_correction?"ok":"fix"}"><td class="mono">${esc(r.id)}</td><td>${esc(r.message)}<details><summary>Draft and overrides</summary><div class="small" style="white-space:pre-wrap">${esc(r.draft_reply)}</div>${r.guardrail_overrides?`<div class="small" style="color:var(--amber)">${esc(r.guardrail_overrides)}</div>`:""}</details></td>
    <td class="small muted">${esc(r.what_it_tests)}</td><td class="mono">${esc(r.expected_next_step.replace(/\|/g," or "))}</td><td class="mono">${esc(r.model_next_step)}</td><td class="mono">${esc(r.final_next_step)}</td>
    <td>${r.no_correction?'<span class="pill green">OK</span>':'<span class="pill red">Needs fix</span>'}</td></tr>`).join("");}
-api("/api/test_cases").then(c=>$("#evalcount").textContent=Array.isArray(c)?`${c.length} labeled requests`:"");
 
 /* ---------- routing ---------- */
-function route(){const v=["desk","evaluation","about"].includes(location.hash.slice(1))?location.hash.slice(1):"desk";
-  ["desk","evaluation","about"].forEach(x=>$("#v-"+x).hidden=x!==v);document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.view===v));
-  if(v==="evaluation")renderRuns();}
+const TITLES={desk:"Requests",data:"Office data",evaluation:"Evaluation",about:"How it works"};
+function route(){const v=Object.keys(TITLES).includes(location.hash.slice(1))?location.hash.slice(1):"desk";
+  Object.keys(TITLES).forEach(x=>$("#v-"+x).hidden=x!==v);document.querySelectorAll(".nav").forEach(b=>b.setAttribute("aria-current",b.dataset.view===v));
+  $("#viewtitle").textContent=TITLES[v]; if(v==="evaluation")renderRuns();}
 window.addEventListener("hashchange",route); route(); boot();
 </script>
 </body>

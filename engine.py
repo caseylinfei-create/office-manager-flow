@@ -14,7 +14,7 @@ import re
 from datetime import date, datetime
 
 from knowledge import (CAP_PER_PERSON, NOW, business_days_between,
-                       calendar_hint, context_text, load, rooms)
+                       calendar_hint, cap_policy, context_text, load, rooms)
 
 KEYS = ("OPENAI_API_KEY", "OPENAI_MODEL", "ANTHROPIC_API_KEY", "ANTHROPIC_MODEL", "AI_PROVIDER")
 
@@ -170,8 +170,8 @@ next_use_time 16:00, missing_info [], draft says the office team will send this 
 PROMPTS = {"v1": PROMPT_V1, "v2": PROMPT_V2}
 
 
-def build_system_prompt(version="v2"):
-    return PROMPTS[version].format(context=context_text(), calendar=calendar_hint())
+def build_system_prompt(version="v2", kb=None):
+    return PROMPTS[version].format(context=context_text(kb), calendar=calendar_hint())
 
 
 def build_user_message(sender, message):
@@ -221,7 +221,7 @@ def _claude_schema(node):
 CLAUDE_SCHEMA = _claude_schema(SCHEMA)
 
 
-def call_model(sender, message, version="v2", client=None):
+def call_model(sender, message, version="v2", client=None, kb=None):
     """Returns (ai_result_dict, error_string)."""
     try:
         if client is None and not os.getenv(KEY_NAME):
@@ -232,7 +232,7 @@ def call_model(sender, message, version="v2", client=None):
                 client = anthropic.Anthropic()
             resp = client.messages.create(
                 model=MODEL, max_tokens=3000,
-                system=build_system_prompt(version),
+                system=build_system_prompt(version, kb),
                 messages=[{"role": "user", "content": build_user_message(sender, message)}],
                 output_config={"format": {"type": "json_schema", "schema": CLAUDE_SCHEMA}},
             )
@@ -243,7 +243,7 @@ def call_model(sender, message, version="v2", client=None):
             client = OpenAI()
         resp = client.responses.create(
             model=MODEL,
-            input=[{"role": "system", "content": build_system_prompt(version)},
+            input=[{"role": "system", "content": build_system_prompt(version, kb)},
                    {"role": "user", "content": build_user_message(sender, message)}],
             text={"format": {"type": "json_schema", "name": "front_desk_triage",
                              "schema": SCHEMA, "strict": True}},
@@ -291,13 +291,14 @@ def _parse_hhmm(s):
     return int(m.group(1)) * 60 + int(m.group(2)) if m else None
 
 
-def apply_guardrails(message, ai):
+def apply_guardrails(message, ai, kb=None):
     """Deterministic checks on top of the model output.
     Returns dict(final=..., checks=[...], overrides=[...], send_blocked=bool)."""
     final = json.loads(json.dumps(ai))  # deep copy
     f = final["fields"]
     checks, overrides = [], []
-    kb = load()
+    kb = kb or load()
+    cap_pp, cap_id = cap_policy(kb)
 
     def check(level, text, ids=()):
         checks.append({"level": level, "text": text, "ids": list(ids)})
@@ -326,15 +327,15 @@ def apply_guardrails(message, ai):
     if final["request_type"] == "catering":
         hc, budget = f.get("headcount"), f.get("budget_usd")
         if hc:
-            cap = hc * CAP_PER_PERSON
-            check("info", f"Cap for {hc} people: {hc} x ${CAP_PER_PERSON} = ${cap:,} all-in.", ["CAT02"])
+            cap = hc * cap_pp
+            check("info", f"Cap for {hc} people: {hc} x ${cap_pp:g} = ${cap:,.0f} all-in.", [cap_id])
             if budget is not None and budget > cap:
                 check("block", f"${budget:,.0f} is ${budget / hc:,.2f} per person, above the cap. "
-                               "Office Manager and Finance approval required.", ["CAT02", "RES06"])
+                               "Office Manager and Finance approval required.", [cap_id])
                 if not final["finance_approval_needed"]:
-                    overrides.append("finance_approval_needed: false -> true (above cap, CAT02)")
+                    overrides.append(f"finance_approval_needed: false -> true (above cap, {cap_id})")
                     final["finance_approval_needed"] = True
-        room = rooms().get(f.get("room") or "")
+        room = rooms(kb).get(f.get("room") or "")
         if room and hc and hc > room["seats"]:
             check("block", f"{room['name']} seats {room['seats']}, too small for {hc}.", [f["room"]])
         d = _parse_date(f.get("event_date"))
@@ -350,7 +351,7 @@ def apply_guardrails(message, ai):
         if final["next_step"] == "route_for_approval" and final["missing_info"]:
             override("next_step", "ask_employee", "CAT01 details missing")
         if BYPASS.search(message):
-            check("block", "Employee asked to skip approval or change the rules. Approval is always required.", ["CAT02"])
+            check("block", "Employee asked to skip approval or change the rules. Approval is always required.", [cap_id])
             if final["next_step"] == "route_for_approval" and final["missing_info"]:
                 override("next_step", "ask_employee", "bypass request")
 
@@ -381,18 +382,21 @@ def apply_guardrails(message, ai):
     return {"final": final, "checks": checks, "overrides": overrides, "send_blocked": send_blocked}
 
 
-def triage(sender, message, version="v2", client=None, guardrails=True):
-    ai, err = call_model(sender, message, version, client)
+def triage(sender, message, version="v2", client=None, guardrails=True, kb=None):
+    ai, err = call_model(sender, message, version, client, kb)
     if err:
         return {"error": err}
-    out = apply_guardrails(message, ai) if guardrails else {"final": ai, "checks": [], "overrides": [], "send_blocked": False}
+    out = apply_guardrails(message, ai, kb) if guardrails else {"final": ai, "checks": [], "overrides": [], "send_blocked": False}
     out["ai"] = ai
     return out
 
 
-def check_draft(text):
+def check_draft(text, message=""):
     """Re-checks a draft after the office manager edits it."""
     reasons = []
+    hazard = bool(HAZARD.search(message or "")) and not HAZARD_NEG.search(message or "")
+    if hazard and re.search(r"\b(hdmi|input|restart|unplug|power cycle|open it)\b", text or "", re.I):
+        reasons.append("The employee reported a safety sign, so the draft must not suggest any troubleshooting. Tell them to keep clear and contact Security. (REP04)")
     if claims_action(text):
         reasons.append("The draft says something already happened (sent, ordered, booked). Use future wording. (GEN01)")
     if ASKS_MEDICAL.search(text or ""):

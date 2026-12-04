@@ -66,6 +66,10 @@ Each run prints a per-case table, saves `results/results_<run>_<time>.csv` and a
 
 The main metric is the share of requests where the system proposes the right next step with no correction needed: right next step, right request type, and a draft that passes the checks.
 
+## Using your own office data
+
+Open **Office data**, download the template (it is the sample workbook), replace the rows with your office's policies, contacts, rooms, caterers and past orders, and upload it. The file is parsed by `/api/knowledge/parse`, kept in the browser, and sent with each analysis. Nothing is stored on the server. The per-person cap is read from a policy that says "$NN per attendee", and room sizes from text like "32 seats".
+
 ## Using the app
 
 1. Choose your role at the top (Front desk admin, Office Manager, Finance approver).
@@ -73,7 +77,8 @@ The main metric is the share of requests where the system proposes the right nex
 3. Click **Analyze with AI**. Check the next step, the details, the policy checks and the records cited. If the code changed the AI's suggestion, a yellow box says what changed and why.
 4. Edit the draft. If it claims something already happened, the app blocks it.
 5. Record what you did. Approval buttons only work for the right role.
-6. Fill in **Reviewer check** to rate the AI's suggestion. Download all reviews as a CSV.
+6. Before the end of a shift, click **Shift handover** to get a summary of open requests to paste to the next admin.
+7. Fill in **Reviewer check** to rate the AI's suggestion. Download all reviews as a CSV.
 
 ## Known limits
 

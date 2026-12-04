@@ -12,10 +12,12 @@ from flask import Flask, jsonify, request, send_file
 import engine
 from baseline import baseline
 from eval import score
-from knowledge import load
+from knowledge import WORKBOOK, kb_from_json, load, parse_workbook, public, records
 
 ROOT = Path(__file__).parent
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 4 * 1024 * 1024  # uploads up to 4 MB
+app.json.sort_keys = False  # keep spreadsheet column order
 
 
 def _cases():
@@ -41,12 +43,32 @@ def api_requests():
 
 @app.get("/api/records")
 def api_records():
-    kb, out = load(), {}
-    for sheet, key in [("policies", "Policy ID"), ("resources", "Resource ID"),
-                       ("vendors", "Vendor ID"), ("history", "Order ID")]:
-        for r in kb[sheet]:
-            out[r[key]] = {"kind": sheet, "text": " · ".join(str(v) for k, v in r.items() if k != key and v)}
-    return jsonify(out)
+    return jsonify(records(load()))
+
+
+@app.get("/api/knowledge/sample")
+def api_knowledge_sample():
+    kb = load()
+    return jsonify({"knowledge": public(kb), "records": records(kb)})
+
+
+@app.get("/api/template")
+def api_template():
+    return send_file(WORKBOOK, as_attachment=True, download_name="OfficeFlow_Office_Data_Template.xlsx")
+
+
+@app.post("/api/knowledge/parse")
+def api_knowledge_parse():
+    """Reads an uploaded workbook in the template format and returns it as JSON.
+    Nothing is stored on the server; the browser keeps it and sends it with each request."""
+    f = request.files.get("file")
+    if not f or not f.filename.lower().endswith(".xlsx"):
+        return jsonify({"ok": False, "errors": ["Choose an .xlsx file in the OfficeFlow template format."]}), 400
+    kb, errors = parse_workbook(f.stream)
+    if errors:
+        return jsonify({"ok": False, "errors": errors}), 400
+    counts = {k: len(kb[k]) for k in ("policies", "resources", "vendors", "history", "test_requests")}
+    return jsonify({"ok": True, "knowledge": public(kb), "records": records(kb), "counts": counts})
 
 
 @app.post("/api/triage")
@@ -57,13 +79,14 @@ def api_triage():
     version = body.get("version") if body.get("version") in engine.PROMPTS else "v2"
     if not sender or not message:
         return jsonify({"error": "[bad_input] Sender and message are both required."}), 400
-    return jsonify(engine.triage(sender, message, version))
+    kb = kb_from_json(body["knowledge"]) if isinstance(body.get("knowledge"), dict) else None
+    return jsonify(engine.triage(sender, message, version, kb=kb))
 
 
 @app.post("/api/check_draft")
 def api_check_draft():
     body = request.get_json(force=True) or {}
-    return jsonify({"reasons": engine.check_draft(body.get("text", ""))})
+    return jsonify({"reasons": engine.check_draft(body.get("text", ""), body.get("message", ""))})
 
 
 @app.get("/api/test_cases")
