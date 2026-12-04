@@ -78,7 +78,7 @@ The main metric is the share of requests where the system proposes the right nex
 ## Known limits
 
 - Fictional data only. No calendar, so room availability is never checked.
-- Vendor prices exclude tax and service, so no all-in quote is possible.
+- Vendor prices exclude tax and service. Past orders show their final all-in totals (fictional 10% service charge and 8.875% tax), which help estimate, but a new order still needs a vendor quote.
 - The policies do not define how vendor lead days are counted. We count business days strictly between today and the event.
 - The keyword guardrails can miss unusual wording. They back up the model; they do not replace human review.
 - The test set was written by our team. A real office manager's review is the stronger evidence.

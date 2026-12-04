@@ -100,8 +100,7 @@ def context_text():
     for v in kb["vendors"]:
         parts.append(f"[{v['Vendor ID']}] {v['Vendor and package']}: ${v['Price per person USD']}/person, "
                      f"${v['Delivery USD']} delivery, {v['Lead business days']} business days lead. {v['Dietary information']}")
-    parts.append("\n## Past catering orders (context only, never current confirmation; no requester is recorded)")
+    parts.append("\n## Past catering orders (context only: never current confirmation of dates, menus or dietary needs)")
     for h in kb["history"]:
-        parts.append(f"[{h['Order ID']}] {h['Event date']}: {h['Attendees']} people, {h['Vendor ID']}. "
-                     f"{h['Historical food notes']} Dietary: {h['Historical dietary counts']} {h['Record status']}")
+        parts.append("[" + h["Order ID"] + "] " + "; ".join(f"{k}: {v}" for k, v in h.items() if k != "Order ID" and v not in (None, "")))
     return "\n".join(parts)
