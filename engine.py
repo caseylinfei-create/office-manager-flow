@@ -420,7 +420,7 @@ def health(client=None):
     """Cheap check that the key works and can see the model. No tokens are used."""
     label = f"{VENDOR} · {MODEL}"
     if client is None and not os.getenv(KEY_NAME):
-        names = sorted(k for k in os.environ if any(w in k.upper() for w in ("ANTHROPIC", "CLAUDE", "OPENAI", "API_KEY")))
+        names = sorted(k for k in os.environ if "KEY" in k.upper() and any(w in k.upper() for w in ("ANTHROPIC", "CLAUDE", "OPENAI", "API")))
         seen = f" Variables the server can see: {', '.join(names)}." if names else " The server sees no AI key variables at all."
         return {"ok": False, "kind": "no_key", "model": label,
                 "message": "No AI key found. In Vercel add ANTHROPIC_API_KEY (for Claude) or OPENAI_API_KEY, "
