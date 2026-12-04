@@ -41,6 +41,14 @@ for _k in ("OPENAI_API_KEY", "ANTHROPIC_API_KEY"):
     if os.getenv(_k, "").startswith("Sk-"):
         os.environ[_k] = "s" + os.environ[_k][1:]
 
+# Accept a few common spellings so a slightly different variable name still works.
+for _alias in ("CLAUDE_API_KEY", "ANTHROPIC_KEY", "ANTHROPIC_API_KEY "):
+    if not os.getenv("ANTHROPIC_API_KEY") and os.getenv(_alias):
+        os.environ["ANTHROPIC_API_KEY"] = os.environ[_alias].strip().strip('"').strip("'").strip()
+for _k in ("ANTHROPIC_API_KEY",):
+    if os.getenv(_k, "").startswith("Sk-"):
+        os.environ[_k] = "s" + os.environ[_k][1:]
+
 # Provider: Claude if only an Anthropic key is set (or AI_PROVIDER=anthropic), otherwise OpenAI.
 PROVIDER = (os.getenv("AI_PROVIDER") or
             ("anthropic" if os.getenv("ANTHROPIC_API_KEY") and not os.getenv("OPENAI_API_KEY") else "openai")).lower()
@@ -412,7 +420,11 @@ def health(client=None):
     """Cheap check that the key works and can see the model. No tokens are used."""
     label = f"{VENDOR} · {MODEL}"
     if client is None and not os.getenv(KEY_NAME):
-        return {"ok": False, "kind": "no_key", "message": f"No {KEY_NAME} is set on the server.", "model": label}
+        names = sorted(k for k in os.environ if any(w in k.upper() for w in ("ANTHROPIC", "CLAUDE", "OPENAI", "API_KEY")))
+        seen = f" Variables the server can see: {', '.join(names)}." if names else " The server sees no AI key variables at all."
+        return {"ok": False, "kind": "no_key", "model": label,
+                "message": "No AI key found. In Vercel add ANTHROPIC_API_KEY (for Claude) or OPENAI_API_KEY, "
+                           "tick the Production environment, save, then Redeploy." + seen}
     try:
         if client is None:
             if PROVIDER == "anthropic":
