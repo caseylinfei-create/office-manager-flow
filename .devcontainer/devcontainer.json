@@ -2,7 +2,20 @@
   "name": "OfficeFlow AI",
   "image": "mcr.microsoft.com/devcontainers/python:3.12",
   "postCreateCommand": "pip install -r requirements.txt",
-  "forwardPorts": [8501],
-  "portsAttributes": { "8501": { "label": "OfficeFlow app", "onAutoForward": "openPreview" } },
-  "customizations": { "codespaces": { "openFiles": ["README.md"] } }
+  "forwardPorts": [
+    5000
+  ],
+  "portsAttributes": {
+    "5000": {
+      "label": "OfficeFlow app",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "customizations": {
+    "codespaces": {
+      "openFiles": [
+        "README.md"
+      ]
+    }
+  }
 }

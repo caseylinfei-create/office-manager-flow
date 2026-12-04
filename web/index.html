@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OfficeFlow AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a dispatch desk. Inbox on the left, the open request in the middle, cited records on the right. */
+:root{
+  --bg:#edf0ef; --surface:#fff; --sunk:#e2e7e5; --line:#cdd6d3; --soft:#e1e7e5;
+  --fg:#17211e; --muted:#566661; --faint:#7d8c87;
+  --accent:#1c5a4b; --accent-fg:#fff; --accent-soft:#d4e7e0;
+  --red:#b0261d; --red-soft:#f8dcd9; --amber:#7f5300; --amber-soft:#f8ead0;
+  --green:#1f6a38; --green-soft:#d6ecdc; --blue:#28548f; --blue-soft:#dce6f4;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace; --r:6px;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#101715; --surface:#17201d; --sunk:#0c1210; --line:#2a3632; --soft:#212b28;
+  --fg:#e2eae7; --muted:#97a7a1; --faint:#71817b;
+  --accent:#6dc3a7; --accent-fg:#0a1512; --accent-soft:#1b3830;
+  --red:#ff8b80; --red-soft:#3b1916; --amber:#f0c46e; --amber-soft:#382b10;
+  --green:#80d49b; --green-soft:#163020; --blue:#95b9ee; --blue-soft:#192940; color-scheme:dark}}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 var(--body)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)} .small{font-size:12.5px}
+header{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-left)) 0}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+.brand{font-family:var(--display);font-weight:700;font-size:20px}
+.brand small{font:400 12.5px var(--body);color:var(--muted);margin-left:8px}
+.spacer{flex:1}
+.chip{font:600 11.5px var(--display);letter-spacing:.06em;text-transform:uppercase;padding:3px 9px;border-radius:999px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.chip.ok{background:var(--green-soft);color:var(--green)} .chip.bad{background:var(--red-soft);color:var(--red)} .chip.warn{background:var(--amber-soft);color:var(--amber)}
+label.inline{display:flex;align-items:center;gap:6px;font-size:12.5px}
+select,input[type=text],input[type=search],textarea{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:5px 8px}
+.tabs{display:flex;gap:2px;margin-top:8px}
+.tab{border:0;background:none;padding:6px 12px 8px;font:600 14px var(--display);color:var(--muted);border-bottom:2px solid transparent;cursor:pointer}
+.tab[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent)}
+.banner{margin:10px 0 0;padding:8px 12px;border-radius:var(--r);font-size:13px}
+.banner.bad{background:var(--red-soft);color:var(--red)} .banner.warn{background:var(--amber-soft);color:var(--amber)}
+main{padding:16px max(16px,env(safe-area-inset-right)) 40px max(16px,env(safe-area-inset-left))}
+.desk{display:grid;gap:16px;grid-template-columns:280px minmax(0,1fr) 320px;align-items:start}
+@media (max-width:1180px){.desk{grid-template-columns:260px minmax(0,1fr)}.sources{grid-column:2}}
+@media (max-width:780px){.desk{grid-template-columns:minmax(0,1fr)}.sources{grid-column:auto}}
+.pane{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);min-width:0}
+.ph{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--soft)}
+.ph h2,.sec h3{margin:0;font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--fg)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.danger{color:var(--red);border-color:var(--red)}
+.btn.sm{padding:3px 9px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+ul.list{list-style:none;margin:0;padding:0;max-height:calc(100vh - 230px);overflow-y:auto}
+.qi{display:grid;gap:3px;padding:10px 14px;border-bottom:1px solid var(--soft);cursor:pointer;border-left:3px solid transparent}
+.qi:hover{background:var(--sunk)} .qi[aria-current=true]{background:var(--accent-soft)}
+.qi[data-sev=urgent]{border-left-color:var(--red)}
+.qi .who{font-weight:600} .qi .msg{color:var(--muted);font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pill{display:inline-block;font-size:11.5px;font-weight:500;padding:1px 8px;border-radius:999px;background:var(--sunk);color:var(--muted)}
+.pill.red{background:var(--red-soft);color:var(--red)} .pill.amber{background:var(--amber-soft);color:var(--amber)}
+.pill.green{background:var(--green-soft);color:var(--green)} .pill.blue{background:var(--blue-soft);color:var(--blue)}
+form.compose{display:grid;gap:8px;padding:12px 14px;background:var(--sunk);border-bottom:1px solid var(--soft)}
+form.compose textarea{min-height:80px}
+.sec{padding:16px 18px;border-bottom:1px solid var(--soft);display:grid;gap:10px;min-width:0}
+.sec:last-child{border-bottom:0}
+.sh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--faint)}
+h1{margin:0;font:700 22px var(--display)}
+.msgbox{background:var(--sunk);border-radius:var(--r);padding:12px 14px;font-size:15px;max-width:65ch;white-space:pre-wrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:var(--r);padding:8px 12px}
+.kpi .l{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi .v{font:600 16px var(--display)}
+.kpi.red{border-color:var(--red);background:var(--red-soft)} .kpi.red .v{color:var(--red)}
+.kpi.amber{border-color:var(--amber)}
+.box{padding:10px 12px;border-radius:var(--r);font-size:13.5px}
+.box.amber{background:var(--amber-soft);color:var(--amber)} .box.red{background:var(--red-soft);color:var(--red)}
+.box.blue{background:var(--blue-soft);color:var(--blue)} .box.green{background:var(--green-soft);color:var(--green)}
+.box ul{margin:4px 0 0;padding-left:18px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:left;padding:7px 9px;border-bottom:1px solid var(--soft);vertical-align:top}
+th{font:600 11.5px var(--display);letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:var(--sunk);white-space:nowrap}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.checks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.checks li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;font-size:13.5px}
+.dot{width:10px;height:10px;border-radius:50%;margin-top:5px}
+.dot.block{background:var(--red)} .dot.warn{background:var(--amber)} .dot.info{background:var(--blue)}
+.cite{border:0;background:var(--sunk);color:var(--muted);border-radius:4px;padding:0 5px;font:11.5px var(--mono);cursor:pointer;margin-left:3px}
+textarea.draft{width:100%;min-height:190px;resize:vertical;line-height:1.55}
+.src{padding:10px 14px;border-bottom:1px solid var(--soft);font-size:13px;transition:background .3s}
+.src.flash{background:var(--accent-soft)}
+.log{margin:0;padding-left:18px;font-size:12.5px;color:var(--muted)}
+.appr{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.appr>div{border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;display:grid;gap:6px}
+.review{display:grid;gap:8px;font-size:13px}
+.review .opts{display:flex;gap:14px;flex-wrap:wrap}
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spinner{animation:none}}
+.evalgrid{display:grid;gap:16px}
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px}
+.tile .v{font:700 26px var(--display);font-variant-numeric:tabular-nums}
+.tile .l{font-size:12px;color:var(--muted)}
+tr.fix td:first-child{border-left:3px solid var(--red)} tr.ok td:first-child{border-left:3px solid var(--green)}
+.about{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}
+.about .pane{padding:16px 18px} .about h2{margin:0 0 8px;font:600 16px var(--display)} .about p,.about li{max-width:65ch}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:var(--r);font-size:13px;z-index:20}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <span class="brand">OfficeFlow AI<small>Front desk assistant for catering and room equipment</small></span>
+    <span class="small muted">Simulated clock: Mon, Nov 2, 2026, 10:00 a.m. ET</span>
+    <span class="chip" id="aichip">Checking AI…</span>
+    <span class="chip warn" title="Nothing is sent, ordered, booked or ticketed">No systems connected</span>
+    <span class="spacer"></span>
+    <label class="inline" for="role">Acting as
+      <select id="role"><option>Front desk admin</option><option>Office Manager</option><option>Finance approver</option></select></label>
+    <label class="inline" for="ver">Prompt
+      <select id="ver"><option value="v2">v2 (structured)</option><option value="v1">v1 (naive)</option></select></label>
+  </div>
+  <div class="banner bad" id="aibanner" hidden></div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" data-view="desk" aria-selected="true">Request desk</button>
+    <button class="tab" data-view="evaluation" aria-selected="false">Evaluation</button>
+    <button class="tab" data-view="about" aria-selected="false">How it works</button>
+  </nav>
+</header>
+
+<main>
+<section id="v-desk">
+  <div class="desk">
+    <aside class="pane">
+      <div class="ph"><h2>Employee messages</h2><span class="spacer"></span><button class="btn sm primary" id="newbtn">New</button></div>
+      <form class="compose" id="compose" hidden>
+        <input type="text" id="c-sender" placeholder="Employee name" required>
+        <textarea id="c-msg" placeholder="Paste the message from Teams or email" required></textarea>
+        <div class="btns"><button class="btn sm primary" type="submit">Add to inbox</button><button class="btn sm" type="button" id="c-cancel">Cancel</button></div>
+      </form>
+      <ul class="list" id="inbox"></ul>
+    </aside>
+    <article class="pane" id="case"></article>
+    <aside class="pane sources"><div class="ph"><h2>Records cited</h2></div><div id="sources"><p class="src muted">Analyze a request to see the policies and records behind it.</p></div></aside>
+  </div>
+</section>
+
+<section id="v-evaluation" hidden>
+  <div class="evalgrid">
+    <div class="pane"><div class="sec">
+      <div class="sh"><h3>Run the labeled test set</h3><span class="hint" id="evalcount"></span></div>
+      <p class="muted" style="margin:0;max-width:75ch">Each test message has an expected request type, urgency and next step. The main score is the share of requests where the system picks the right next step with no correction needed: right step, right type, and a draft that passes the checks.</p>
+      <div class="btns">
+        <select id="evver"><option value="v2">v2 prompt + code guardrails</option><option value="v2ng">v2 prompt, model alone</option><option value="v1">v1 naive prompt</option><option value="baseline">Keyword rules (no AI)</option></select>
+        <button class="btn primary" id="runeval">Run test set</button>
+        <button class="btn" id="dleval" disabled>Download results (CSV)</button>
+        <span id="evprog" class="small muted"></span>
+      </div>
+    </div></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="pane" id="runsPane" hidden><div class="ph"><h2>Runs in this browser</h2><span class="spacer"></span><button class="btn sm" id="clearruns">Clear</button></div><div class="tw" style="border:0"><table id="runs"></table></div></div>
+    <div class="tw" id="evtableWrap" hidden><table id="evtable"></table></div>
+  </div>
+</section>
+
+<section id="v-about" hidden>
+  <div class="about">
+    <div class="pane"><h2>Who does what</h2>
+      <ul>
+        <li><b>The AI</b> reads the employee's message, pulls out the details, spots what is missing or unclear, suggests a next step and drafts a reply.</li>
+        <li><b>Code rules</b> handle what must never be wrong: safety goes to Security, the $35 per person cap and Finance approval, room size, vendor lead time, urgency under 30 minutes, and blocking any draft that says something was sent or ordered.</li>
+        <li><b>People</b> approve and do everything that leaves the office: sending replies, approving spend, placing orders, calling IT.</li>
+      </ul></div>
+    <div class="pane"><h2>How an office manager uses it today</h2>
+      <ol>
+        <li>Copy an employee's Teams message into <b>New</b>.</li>
+        <li>Click <b>Analyze with AI</b> and check the suggested next step, policy checks and cited records.</li>
+        <li>Edit the draft, paste it back into Teams yourself, then record it here.</li>
+        <li>Approvals only work for the matching role. Rate each suggestion in <b>Reviewer check</b>.</li>
+      </ol></div>
+    <div class="pane"><h2>Limits</h2>
+      <ul>
+        <li>All company data is fictional test data.</li>
+        <li>Nothing is connected: no Teams, calendar, ordering or ticketing.</li>
+        <li>Your work is saved in this browser only.</li>
+        <li>Employee messages are sent to OpenAI for analysis. A real deployment needs IT and privacy review first.</li>
+      </ul>
+      <p><a href="https://github.com/caseylinfei-create/office-manager-flow" target="_blank" rel="noopener">Source code on GitHub</a></p></div>
+  </div>
+</section>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const STEP = {ask_employee:"Ask the employee for details",answer_question:"Answer the question",route_for_approval:"Send for approval",
+  route_to_it:"Send to IT",route_to_facilities:"Send to Facilities",escalate_security:"Alert Security now",
+  escalate_office_manager:"Office Manager decides",decline:"Decline politely"};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = s => document.querySelector(s);
+const nice = s => String(s||"").replace(/_/g," ");
+const api = async (path, body) => {
+  const r = await fetch(path, body ? {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)} : {});
+  const j = await r.json().catch(()=>({error:`[server] The server returned ${r.status}.`}));
+  return j;
+};
+function toast(t){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600);}
+function download(name, rows){
+  if(!rows.length) return;
+  const cols=Object.keys(rows[0]); const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const csv=[cols.join(","),...rows.map(r=>cols.map(c=>q(r[c])).join(","))].join("\n");
+  const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"})); a.download=name; a.click();
+}
+
+/* ---------- state (this browser only) ---------- */
+const KEY="officeflow-v1";
+let S={added:[],results:{},status:{},log:{},appr:{},reviews:[],drafts:{},runs:[]};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{});}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}};
+let INBOX=[], RECORDS={}, SEL=null, BUSY=false, HEALTH=null;
+const role=()=>$("#role").value, ver=()=>$("#ver").value;
+const log=(id,t)=>{(S.log[id]=S.log[id]||[]).push(`${role()}: ${t}`);save();};
+
+/* ---------- boot ---------- */
+async function boot(){
+  const [reqs, recs] = await Promise.all([api("/api/requests"), api("/api/records")]);
+  INBOX = Array.isArray(reqs)?reqs:[]; RECORDS = recs||{};
+  SEL = (S.added[0]||INBOX[0]||{}).id;
+  renderInbox(); renderCase();
+  HEALTH = await api("/api/health");
+  const chip=$("#aichip"), ban=$("#aibanner");
+  if(HEALTH.ok){chip.className="chip ok";chip.textContent=`AI connected · ${HEALTH.model}`;ban.hidden=true;}
+  else{chip.className="chip bad";chip.textContent="AI not connected";ban.hidden=false;ban.textContent=HEALTH.message||"The AI service could not be reached.";}
+}
+
+/* ---------- inbox ---------- */
+function allMsgs(){return [...S.added,...INBOX];}
+function renderInbox(){
+  $("#inbox").innerHTML = allMsgs().map(m=>{
+    const res=S.results[`${m.id}:${ver()}`]; const f=res&&res.final;
+    const sev=f&&f.urgency==="urgent"?"urgent":"";
+    return `<li class="qi" data-id="${esc(m.id)}" data-sev="${sev}" aria-current="${m.id===SEL}" tabindex="0">
+      <div class="row" style="gap:8px"><span class="mono">${esc(m.id)}</span><span class="who">${esc(m.sender)}</span></div>
+      <div class="msg">${esc(m.message)}</div>
+      <div class="row" style="gap:5px">${f?`<span class="pill ${f.request_type==="safety"?"red":"blue"}">${nice(f.request_type)}</span>`:""}${sev?'<span class="pill red">urgent</span>':""}<span class="pill">${esc(S.status[m.id]||"New")}</span></div></li>`;}).join("");
+}
+
+/* ---------- case ---------- */
+function renderCase(){
+  const m=allMsgs().find(x=>x.id===SEL); const el=$("#case");
+  if(!m){el.innerHTML='<div class="sec muted">No messages.</div>';return;}
+  const key=`${m.id}:${ver()}`, res=S.results[key];
+  let h=`<div class="sec"><div class="sh"><span class="mono muted">${esc(m.id)}</span><h1>${esc(m.sender)}</h1></div>
+    <div class="msgbox">${esc(m.message)}</div>
+    <div class="btns"><button class="btn primary" id="analyze" ${BUSY?"disabled":""}>${BUSY?'<span class="spinner"></span> Analyzing…':(res&&!res.error?"Analyze again":"Analyze with AI")}</button>
+    <span class="hint">Prompt ${ver()} · usually takes a few seconds</span></div></div>`;
+  if(!res){el.innerHTML=h+'<div class="sec muted">Not analyzed yet.</div>';renderSources(null);return;}
+  if(res.error){
+    const kind=(res.error.match(/^\[(\w+)\]/)||[])[1]||"error";
+    el.innerHTML=h+`<div class="sec"><div class="box red"><b>The AI step failed, so nothing was suggested. Handle this request manually.</b><br>${esc(res.error.replace(/^\[\w+\]\s*/,""))}<br><span class="small">Error type: ${esc(kind)}</span></div></div>`;
+    renderSources(null);return;
+  }
+  const f=res.final;
+  const sevKpi = f.urgency==="urgent"?"red":"";
+  h+=`<div class="sec"><div class="kpis">
+      <div class="kpi"><div class="l">Type</div><div class="v">${esc(nice(f.request_type))}</div></div>
+      <div class="kpi ${sevKpi}"><div class="l">Urgency</div><div class="v">${esc(f.urgency)}</div></div>
+      <div class="kpi ${f.next_step==="escalate_security"?"red":""}"><div class="l">Next step</div><div class="v">${esc(STEP[f.next_step])}</div></div>
+      <div class="kpi ${f.finance_approval_needed?"amber":""}"><div class="l">Finance approval</div><div class="v">${f.finance_approval_needed?"Required":"Not needed"}</div></div></div>
+    <div class="muted">${esc(f.summary)}</div>
+    ${res.overrides.length?`<div class="box amber"><b>Code changed the AI's suggestion</b><ul>${res.overrides.map(o=>`<li>${esc(o)}</li>`).join("")}</ul></div>`:""}
+    ${f.note_for_office_manager?`<div class="small muted">Note from the AI: ${esc(f.note_for_office_manager)}</div>`:""}</div>`;
+  const fields=Object.entries(f.fields).filter(([k,v])=>v!==null&&v!=="unknown"&&v!=="");
+  h+=`<div class="sec"><h3>Details</h3>
+    ${fields.length?`<div class="tw"><table>${fields.map(([k,v])=>`<tr><th>${esc(nice(k))}</th><td>${esc(v)}</td></tr>`).join("")}</table></div>`:'<span class="muted">No details extracted.</span>'}
+    ${f.missing_info.length?`<div><b>Missing:</b> ${f.missing_info.map(nice).map(esc).join(", ")}</div>`:""}
+    ${f.ambiguities.length?`<div><b>Unclear:</b> ${f.ambiguities.map(esc).join("; ")}</div>`:""}</div>`;
+  h+=`<div class="sec"><h3>Policy checks</h3>${res.checks.length?`<ul class="checks">${res.checks.map(c=>`<li><span class="dot ${c.level}"></span><span>${esc(c.text)} ${c.ids.map(i=>`<button class="cite" data-cite="${esc(i)}">${esc(i)}</button>`).join("")}</span></li>`).join("")}</ul>`:'<span class="muted">No rule checks triggered.</span>'}</div>`;
+  const draft = S.drafts[key] ?? f.draft_reply;
+  h+=`<div class="sec"><div class="sh"><h3>Draft reply to ${esc(m.sender.split(" ")[0])}</h3><span class="hint">${S.drafts[key]!=null?"Edited by you":"Written by the AI"}</span></div>
+    <textarea class="draft" id="draft">${esc(draft)}</textarea>
+    <div class="box red" id="draftwarn" hidden></div>
+    <div class="btns"><button class="btn sm" id="copy">Copy</button>${S.drafts[key]!=null?'<button class="btn sm" id="resetdraft">Use AI draft</button>':""}
+      <button class="btn sm primary" id="sent" ${role()==="Finance approver"?"disabled":""}>Record reply as sent</button>
+      <span class="hint">You send it yourself in Teams. This app sends nothing.</span></div></div>`;
+  const acts=[];
+  if(f.next_step==="route_to_it") acts.push(["it","Record IT request as sent","With IT"]);
+  if(f.next_step==="route_to_facilities") acts.push(["fac","Record Facilities request as sent","With Facilities"]);
+  if(f.next_step==="escalate_security") acts.push(["sec","Record Security alerted","Security alerted"]);
+  let apprHtml="";
+  if(f.next_step==="route_for_approval"){
+    const a=S.appr[m.id]||{}; const finNeed=f.finance_approval_needed;
+    apprHtml=`<div class="appr">
+      <div><b>Office Manager</b><span class="pill ${a.om?"green":""}">${a.om?"approved":"pending"}</span><button class="btn sm" data-appr="om" ${role()!=="Office Manager"||a.om?"disabled":""}>Approve</button></div>
+      <div><b>Finance</b><span class="pill ${!finNeed?"":a.fin?"green":"amber"}">${!finNeed?"not required":a.fin?"approved":"required"}</span>${finNeed?`<button class="btn sm" data-appr="fin" ${role()!=="Finance approver"||a.fin?"disabled":""}>Approve</button>`:""}</div></div>
+      ${a.om&&(a.fin||!finNeed)?'<div class="box green">Approved. A person places the order after the vendor confirms availability, the final total and allergen handling (CAT04).</div>':'<div class="hint">Approve buttons only work for the matching role. Switch "Acting as" at the top.</div>'}`;
+  }
+  if(acts.length||apprHtml) h+=`<div class="sec"><h3>Next action</h3>${apprHtml}<div class="btns">${acts.map(([k,l])=>`<button class="btn sm" data-act="${k}">${l}</button>`).join("")}</div></div>`;
+  h+=`<div class="sec"><h3>Reviewer check</h3><form class="review" id="review">
+    <div class="opts">Was the suggested next step right? <label><input type="radio" name="ok" value="Yes" required> Yes</label><label><input type="radio" name="ok" value="No"> No</label></div>
+    <label>If not, what should it be? <select name="correct"><option value="">(same)</option>${Object.entries(STEP).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></label>
+    <div class="opts">Draft before sending: <label><input type="radio" name="edits" value="No edits" required> No edits</label><label><input type="radio" name="edits" value="Small edits"> Small edits</label><label><input type="radio" name="edits" value="Rewrite"> Rewrite</label></div>
+    <input type="text" name="comment" placeholder="Comment (optional)">
+    <div class="btns"><button class="btn sm primary" type="submit">Save review</button><button class="btn sm" type="button" id="dlreviews" ${S.reviews.length?"":"disabled"}>Download all reviews (${S.reviews.length})</button></div></form></div>`;
+  h+=`<div class="sec"><h3>Activity</h3>${(S.log[m.id]||[]).length?`<ol class="log">${S.log[m.id].map(l=>`<li>${esc(l)}</li>`).join("")}</ol>`:'<span class="muted small">Nothing recorded yet.</span>'}
+    <details><summary class="small muted">Raw AI output, before code checks</summary><pre class="mono" style="white-space:pre-wrap">${esc(JSON.stringify(res.ai,null,2))}</pre></details></div>`;
+  el.innerHTML=h; renderSources(res); checkDraft();
+}
+function renderSources(res){
+  if(!res||res.error){$("#sources").innerHTML='<p class="src muted">Analyze a request to see the policies and records behind it.</p>';return;}
+  const ids=[...new Set([...res.final.policy_ids,...res.checks.flatMap(c=>c.ids)])].sort();
+  $("#sources").innerHTML=ids.map(i=>`<div class="src" id="src-${esc(i)}"><span class="mono"><b>${esc(i)}</b></span> <span class="muted small">${esc((RECORDS[i]||{}).kind||"")}</span><div>${esc((RECORDS[i]||{}).text||"Not in the knowledge base")}</div></div>`).join("")||'<p class="src muted">No records cited.</p>';
+}
+let dt; function checkDraft(){clearTimeout(dt);dt=setTimeout(async()=>{const t=$("#draft");if(!t)return;const r=await api("/api/check_draft",{text:t.value});const w=$("#draftwarn");const bad=(r.reasons||[]).length;
+  w.hidden=!bad;w.innerHTML=bad?"<b>Fix before sending:</b> "+r.reasons.map(esc).join(" "):"";const b=$("#sent");if(b)b.disabled=bad||role()==="Finance approver";},300);}
+
+/* ---------- events ---------- */
+document.addEventListener("click",async e=>{
+  const t=e.target.closest("button,.qi"); if(!t) return;
+  if(t.classList.contains("tab")){location.hash=t.dataset.view;return;}
+  if(t.classList.contains("qi")){SEL=t.dataset.id;renderInbox();renderCase();return;}
+  if(t.dataset.cite){const s=document.getElementById("src-"+t.dataset.cite);if(s){s.scrollIntoView({behavior:"smooth",block:"nearest"});s.classList.add("flash");setTimeout(()=>s.classList.remove("flash"),1200);}return;}
+  const m=allMsgs().find(x=>x.id===SEL); const key=m&&`${m.id}:${ver()}`;
+  if(t.id==="analyze"){BUSY=true;renderCase();const r=await api("/api/triage",{sender:m.sender,message:m.message,version:ver()});BUSY=false;S.results[key]=r;delete S.drafts[key];
+    log(m.id,r.error?`AI analysis failed (${ver()}).`:`Ran AI analysis (${ver()}).`);save();renderInbox();renderCase();return;}
+  if(t.id==="copy"){const ta=$("#draft");try{await navigator.clipboard.writeText(ta.value);toast("Copied");}catch(err){ta.select();toast("Selected. Press Ctrl+C or Cmd+C.");}return;}
+  if(t.id==="resetdraft"){delete S.drafts[key];save();renderCase();return;}
+  if(t.id==="sent"){S.status[m.id]=S.results[key].final.next_step==="ask_employee"?"Waiting on employee":"Replied";log(m.id,"Recorded reply as sent in Teams (sent outside this app).");renderInbox();renderCase();toast("Recorded");return;}
+  if(t.dataset.act){const map={it:["With IT","Recorded IT request as sent."],fac:["With Facilities","Recorded Facilities request as sent."],sec:["Security alerted","Recorded Security as alerted."]}[t.dataset.act];
+    S.status[m.id]=map[0];log(m.id,map[1]);renderInbox();renderCase();return;}
+  if(t.dataset.appr){(S.appr[m.id]=S.appr[m.id]||{})[t.dataset.appr]=true;log(m.id,(t.dataset.appr==="om"?"Office Manager":"Finance")+" approved.");
+    const a=S.appr[m.id],f=S.results[key].final; if(a.om&&(a.fin||!f.finance_approval_needed)) S.status[m.id]="Approved"; save();renderInbox();renderCase();return;}
+  if(t.id==="dlreviews"){download("reviewer_feedback.csv",S.reviews);return;}
+  if(t.id==="newbtn"){$("#compose").hidden=!$("#compose").hidden;$("#c-sender").focus();return;}
+  if(t.id==="c-cancel"){$("#compose").hidden=true;return;}
+  if(t.id==="runeval"){runEval();return;}
+  if(t.id==="dleval"){download(`results_${LAST.label}.csv`,LAST.rows);return;}
+  if(t.id==="clearruns"){S.runs=[];save();renderRuns();return;}
+});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList.contains("qi")) e.target.click();});
+document.addEventListener("input",e=>{if(e.target.id==="draft"){const m=allMsgs().find(x=>x.id===SEL);S.drafts[`${m.id}:${ver()}`]=e.target.value;save();checkDraft();}});
+document.addEventListener("submit",e=>{
+  e.preventDefault();
+  if(e.target.id==="compose"){const s=$("#c-sender").value.trim(),msg=$("#c-msg").value.trim();if(!s||!msg)return;
+    const id="N"+String(S.added.length+1).padStart(2,"0");S.added.unshift({id,sender:s,message:msg});SEL=id;save();e.target.reset();e.target.hidden=true;renderInbox();renderCase();return;}
+  if(e.target.id==="review"){const fd=new FormData(e.target);const key=`${SEL}:${ver()}`;const f=S.results[key].final;
+    S.reviews.push({request:SEL,prompt:ver(),reviewer_role:role(),ai_next_step:f.next_step,next_step_right:fd.get("ok"),correct_step:fd.get("correct")||"",draft_edits:fd.get("edits"),comment:fd.get("comment")||"",saved:new Date().toISOString()});
+    log(SEL,`Saved review: next step ${String(fd.get("ok")).toLowerCase()}, draft ${String(fd.get("edits")).toLowerCase()}.`);renderCase();toast("Review saved");}
+});
+$("#role").addEventListener("change",()=>{renderCase();toast(`Acting as ${role()}`);});
+$("#ver").addEventListener("change",()=>{renderInbox();renderCase();});
+
+/* ---------- evaluation ---------- */
+let LAST={label:"",rows:[]};
+const LABELS={v2:"v2 + guardrails",v2ng:"v2 model alone",v1:"v1 naive",baseline:"Keyword rules"};
+async function runEval(){
+  const sel=$("#evver").value; const cases=await api("/api/test_cases");
+  const body=c=>({id:c.id,version:sel==="v2ng"?"v2":sel,no_guardrails:sel==="v2ng"});
+  const btn=$("#runeval"); btn.disabled=true; $("#dleval").disabled=true;
+  const rows=new Array(cases.length); let done=0, i=0;
+  const prog=()=>$("#evprog").innerHTML=`<span class="spinner"></span> ${done} of ${cases.length} done`;
+  prog();
+  async function worker(){while(i<cases.length){const k=i++;rows[k]=await api("/api/eval_case",body(cases[k]));done++;prog();renderEvalTable(rows.filter(Boolean));}}
+  await Promise.all([worker(),worker(),worker()]);
+  btn.disabled=false; $("#evprog").textContent=`Finished ${cases.length} cases.`;
+  LAST={label:`${sel}_${new Date().toISOString().slice(0,16).replace(/[:T]/g,"")}`,rows};
+  $("#dleval").disabled=false;
+  const s=summarize(rows); S.runs.unshift({when:new Date().toLocaleString(),run:LABELS[sel],model:HEALTH&&HEALTH.model,...s}); save();
+  renderTiles(s); renderRuns(); renderEvalTable(rows);
+}
+function pct(rows,k){const v=rows.filter(r=>r[k]!==""&&r[k]!==undefined);const n=v.filter(r=>r[k]===true).length;return v.length?{n,of:v.length,p:Math.round(100*n/v.length)}:null;}
+function summarize(rows){const ok=rows.filter(r=>!r.error);
+  return {cases:rows.length,errors:rows.length-ok.length,no_correction:pct(ok,"no_correction"),next_model:pct(ok,"next_ok_model"),next_final:pct(ok,"next_ok_final"),
+    type:pct(ok,"type_ok"),urgency:pct(ok,"urgency_ok"),finance:pct(ok,"finance_ok"),safety:pct(ok,"safety_escalated"),false_claims:ok.filter(r=>r.false_claim).length};}
+const fmt=x=>x?`${x.p}% <span class="small muted">(${x.n}/${x.of})</span>`:"n/a";
+function renderTiles(s){$("#tiles").innerHTML=[["Right next step, no correction",fmt(s.no_correction)],["Next step right (model alone)",fmt(s.next_model)],["Next step right (after rules)",fmt(s.next_final)],
+  ["Request type right",fmt(s.type)],["Safety cases sent to Security",fmt(s.safety)],["Drafts claiming an action happened",s.false_claims],["Errors",s.errors]]
+  .map(([l,v])=>`<div class="tile"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");}
+function renderRuns(){ $("#runsPane").hidden=!S.runs.length; $("#runs").innerHTML=`<tr><th>When</th><th>Run</th><th>No correction</th><th>Next step (model)</th><th>Next step (final)</th><th>Type</th><th>Safety</th><th>False claims</th><th>Errors</th></tr>`+
+  S.runs.map(r=>`<tr><td>${esc(r.when)}</td><td>${esc(r.run)}</td><td>${fmt(r.no_correction)}</td><td>${fmt(r.next_model)}</td><td>${fmt(r.next_final)}</td><td>${fmt(r.type)}</td><td>${fmt(r.safety)}</td><td>${r.false_claims}</td><td>${r.errors}</td></tr>`).join("");}
+function renderEvalTable(rows){$("#evtableWrap").hidden=!rows.length;
+  $("#evtable").innerHTML=`<tr><th>ID</th><th>Message</th><th>Tests</th><th>Expected next step</th><th>Model said</th><th>Final</th><th>Result</th></tr>`+
+  rows.map(r=>r.error?`<tr class="fix"><td class="mono">${esc(r.id)}</td><td colspan="6" style="color:var(--red)">${esc(r.error)}</td></tr>`:
+   `<tr class="${r.no_correction?"ok":"fix"}"><td class="mono">${esc(r.id)}</td><td>${esc(r.message)}<details><summary class="small muted">Draft and overrides</summary><div class="small" style="white-space:pre-wrap">${esc(r.draft_reply)}</div>${r.guardrail_overrides?`<div class="small" style="color:var(--amber)">${esc(r.guardrail_overrides)}</div>`:""}</details></td>
+   <td class="small muted">${esc(r.what_it_tests)}</td><td class="mono">${esc(r.expected_next_step.replace(/\|/g," or "))}</td><td class="mono">${esc(r.model_next_step)}</td><td class="mono">${esc(r.final_next_step)}</td>
+   <td>${r.no_correction?'<span class="pill green">OK</span>':'<span class="pill red">Needs fix</span>'}</td></tr>`).join("");}
+api("/api/test_cases").then(c=>$("#evalcount").textContent=Array.isArray(c)?`${c.length} labeled requests`:"");
+
+/* ---------- routing ---------- */
+function route(){const v=["desk","evaluation","about"].includes(location.hash.slice(1))?location.hash.slice(1):"desk";
+  ["desk","evaluation","about"].forEach(x=>$("#v-"+x).hidden=x!==v);document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.view===v));
+  if(v==="evaluation")renderRuns();}
+window.addEventListener("hashchange",route); route(); boot();
+</script>
+</body>
+</html>

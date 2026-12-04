@@ -11,13 +11,14 @@ All data is fictional (`data/Office_Manager_Mock_Data.xlsx`). No real system is 
 | Read the message, extract details, spot what is missing or unclear, draft a reply | LLM (`engine.py`, `call_model`) | Employee messages are messy ("next Thursday", "like last time", "that thing again"). Rules cannot cover them. |
 | Policies, contacts, vendors, past orders | Workbook loaded into the prompt (`knowledge.py`) | Small enough to give the model the full context. No retrieval system needed. |
 | Safety escalation, $35 per person cap, Finance approval, room capacity, lead time, urgency under 30 minutes, "never claim it was sent" | Python rules (`engine.py`, `apply_guardrails`) | These must be right every time, so they do not depend on the model. |
-| Sending, ordering, approving | A person, in the app (`app.py`) | Irreversible actions stay with people. Approve buttons only work for the matching role. |
+| Sending, ordering, approving | A person, in the web app (`web/index.html`) | Irreversible actions stay with people. Approve buttons only work for the matching role. |
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `app.py` | Streamlit app: the office manager's view (inbox, AI analysis, policy checks, editable draft, approvals, reviewer feedback) |
+| `app.py` | Flask server: serves the page and the API (`/api/triage`, `/api/eval_case`, `/api/health`) |
+| `web/index.html` | The office manager's view: inbox, AI analysis, policy checks, editable draft, approvals, reviewer feedback, and an Evaluation page |
 | `engine.py` | Prompts (v1 naive, v2 structured), JSON output schema, OpenAI call, guardrails |
 | `knowledge.py` | Loads policies, contacts, vendors and past orders from the workbook |
 | `baseline.py` | Keyword rules, roughly our mid-quarter prototype, used as the comparison |
@@ -25,38 +26,50 @@ All data is fictional (`data/Office_Manager_Mock_Data.xlsx`). No real system is 
 | `data/test_cases.csv` | 27 labeled requests: expected type, urgency, next step and Finance approval |
 | `results/` | Output of each evaluation run, plus `summary.csv` comparing runs |
 
-## Run it locally
+## Deploy on Vercel (recommended)
+
+Vercel runs `app.py` as serverless functions, so the link does not go to sleep the way free Streamlit apps do.
+
+1. Sign in at vercel.com with GitHub.
+2. Add New > Project > import `office-manager-flow`. Vercel detects Flask from `requirements.txt` and `app.py`.
+3. Under Environment Variables add `OPENAI_API_KEY` (and optionally `OPENAI_MODEL`), then Deploy.
+4. Open the link. The chip at the top says "AI connected" when the key works, or explains what is wrong.
+
+## Run it locally or in Codespaces
 
 ```bash
 pip install -r requirements.txt
 cp .streamlit/secrets.toml.example .streamlit/secrets.toml   # then paste your OpenAI key
-streamlit run app.py
+python app.py                                                # open http://localhost:5000
 ```
 
-Set `OPENAI_MODEL` in `secrets.toml` to any OpenAI model that supports Structured Outputs. The default is `gpt-6.2-astra`, the model OpenAI's Structured Outputs guide recommends for new projects.
+Set `OPENAI_MODEL` to any OpenAI model that supports Structured Outputs. The default is `gpt-6.2-astra`, the model OpenAI's Structured Outputs guide recommends for new projects.
 
 ## Run the evaluation
 
+Easiest: open the **Evaluation** tab in the web app, pick a version and click **Run test set**. Results can be downloaded as CSV, and every run is kept in a comparison table in your browser.
+
+From the command line (uses the key in `.streamlit/secrets.toml`):
+
 ```bash
-# uses the key in .streamlit/secrets.toml
 python eval.py --version baseline            # keyword rules, no API cost
 python eval.py --version v1                  # naive prompt
 python eval.py --version v2 --no-guardrails  # structured prompt, model alone
 python eval.py --version v2                  # structured prompt + code guardrails
 ```
 
-Each run prints a per-case table, saves `results/results_<run>_<time>.csv` (including every draft reply) and adds a row to `results/summary.csv`.
+Each run prints a per-case table, saves `results/results_<run>_<time>.csv` and adds a row to `results/summary.csv`.
 
 The main metric is the share of requests where the system proposes the right next step with no correction needed: right next step, right request type, and a draft that passes the checks.
 
 ## Using the app
 
-1. Choose your role in the sidebar (Front desk admin, Office Manager, Finance approver).
+1. Choose your role at the top (Front desk admin, Office Manager, Finance approver).
 2. Pick a message from the inbox, or add a new one.
 3. Click **Analyze with AI**. Check the next step, the details, the policy checks and the records cited. If the code changed the AI's suggestion, a yellow box says what changed and why.
 4. Edit the draft. If it claims something already happened, the app blocks it.
 5. Record what you did. Approval buttons only work for the right role.
-6. Fill in **Reviewer check** to rate the AI's suggestion. Download all reviews from the sidebar as a CSV.
+6. Fill in **Reviewer check** to rate the AI's suggestion. Download all reviews as a CSV.
 
 ## Known limits
 
